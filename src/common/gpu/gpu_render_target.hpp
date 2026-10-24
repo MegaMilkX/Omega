@@ -5,6 +5,7 @@
 #include "gpu/texture/texture2d.hpp"
 #include "gpu/gpu_framebuffer.hpp"
 
+
 constexpr int RT_BUFFER_LAST_WRITTEN = -1;
 
 
@@ -14,6 +15,8 @@ class gpuRenderSequence;
 // TODO: Maybe gpuRenderFrame?
 class gpuRenderTarget {
     friend gpuPipeline;
+
+
 
     int width = 800;
     int height = 600;

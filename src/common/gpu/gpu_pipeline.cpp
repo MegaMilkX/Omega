@@ -486,51 +486,57 @@ private:
     std::map<std::string, std::string> map;
 };
 
+static void ensureTextures(gpuRenderTarget* rt, gpuPass* pass, const ChannelOverrides& ov) {
+    for (int j = 0; j < pass->channelCount(); ++j) {
+        const gpuPass::ChannelDesc* d = pass->getChannelDesc(j);
+        // Only read+write channels are ping-ponged, so only they need a second buffer
+        rt->ensureChannel(ov.resolve(d->pipeline_channel_name), d->reads && d->writes);
+    }
+    if (pass->hasDepthTarget()) {
+        rt->ensureChannel(ov.resolve(pass->getDepthTarget()->global_name), false);
+    }
+}
 static void ensureTextures(gpuRenderTarget* rt, std::span<gpuPassInstance> passes, const ChannelOverrides& ov) {
     for (gpuPassInstance& inst : passes) {
         gpuPass* pass = inst.pass;
         if (pass->hasAnyFlags(PASS_FLAG_DISABLED)) {
             continue;
         }
-        for (int j = 0; j < pass->channelCount(); ++j) {
-            const gpuPass::ChannelDesc* d = pass->getChannelDesc(j);
-            // Only read+write channels are ping-ponged, so only they need a second buffer
-            rt->ensureChannel(ov.resolve(d->pipeline_channel_name), d->reads && d->writes);
-        }
-        if (pass->hasDepthTarget()) {
-            rt->ensureChannel(ov.resolve(pass->getDepthTarget()->global_name), false);
-        }
+        ensureTextures(rt, pass, ov);
     }
 }
 
+static void mapPassChannels(gpuRenderTarget* rt, gpuPassInstance* inst, const ChannelOverrides& ov) {
+    for (int j = 0; j < (int)inst->channels.size(); ++j) {
+        gpuPassInstance::ChannelDesc& c = inst->channels[j];
+
+        auto* layer = rt->getChannel(ov.resolve(c.name));
+        if (!layer) {
+            LOG_ERR("Pass " << inst->pass->getFullName() << ": channel '" << c.name << "' missing in render target");
+            assert(false);
+            continue;
+        }
+        c.render_target_channel_idx = layer->idx;
+    }
+
+    if (inst->pass->hasDepthTarget()) {
+        auto name = ov.resolve(inst->pass->getDepthTarget()->global_name);
+        auto* layer = rt->getChannel(name);
+        if (layer) {
+            inst->depth_target_idx = layer->idx;
+        } else {
+            LOG_ERR("Pass " << inst->pass->getFullName() << ": depth channel '" << name << "' missing in render target");
+            assert(false);
+        }
+    }
+}
 static void mapPassChannels(gpuRenderTarget* rt, std::span<gpuPassInstance> passes, const ChannelOverrides& ov) {
     for (gpuPassInstance& inst : passes) {
         if (inst.pass->hasAnyFlags(PASS_FLAG_DISABLED)) {
             continue;
         }
 
-        for (int j = 0; j < (int)inst.channels.size(); ++j) {
-            gpuPassInstance::ChannelDesc& c = inst.channels[j];
-
-            auto* layer = rt->getChannel(ov.resolve(c.name));
-            if (!layer) {
-                LOG_ERR("Pass " << inst.pass->getFullName() << ": channel '" << c.name << "' missing in render target");
-                assert(false);
-                continue;
-            }
-            c.render_target_channel_idx = layer->idx;
-        }
-
-        if (inst.pass->hasDepthTarget()) {
-            auto name = ov.resolve(inst.pass->getDepthTarget()->global_name);
-            auto* layer = rt->getChannel(name);
-            if (!layer) {
-                LOG_ERR("Pass " << inst.pass->getFullName() << ": depth channel '" << name << "' missing in render target");
-                assert(false);
-                continue;
-            }
-            inst.depth_target_idx = layer->idx;
-        }
+        mapPassChannels(rt, &inst, ov);
     }
 }
 
@@ -600,6 +606,10 @@ void gpuPipeline::initRenderTargetMap(gpuRenderTarget* rt, gpuRenderSequence* se
     
     ensureTextures(rt, passes, overrides);
     mapPassChannels(rt, passes, overrides);
+}
+void gpuPipeline::initPassInstance(gpuRenderTarget* rt, gpuPassInstance* pass_inst) {
+    ensureTextures(rt, pass_inst->pass, {});
+    mapPassChannels(rt, pass_inst, {});
 }
 
 EngineRenderView* gpuPipeline::createView(RendererType rtype, const gfxm::rect& rc) {

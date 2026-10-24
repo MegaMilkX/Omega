@@ -28,6 +28,19 @@ enum class gpuTextureType {
     Cube,
     Buffer
 };
+inline const char* gpuTextureTypeToString(gpuTextureType t) {
+    switch (t) {
+    case gpuTextureType::Tex1d: return "Tex1d";
+    case gpuTextureType::Tex2d: return "Tex2d";
+    case gpuTextureType::Tex3d: return "Tex3d";
+    case gpuTextureType::Array1d: return "Array1d";
+    case gpuTextureType::Array2d: return "Array2d";
+    case gpuTextureType::Cube: return "Cube";
+    case gpuTextureType::Buffer: return "Buffer";
+    default:
+        return "<unknown>";
+    }
+}
 
 class gpuTexture;
 RESOURCE_BACKEND(gpuTexture, Texture2dResourceBackend);

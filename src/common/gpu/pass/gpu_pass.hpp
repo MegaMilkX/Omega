@@ -403,4 +403,12 @@ inline gpuPassInstance::gpuPassInstance(gpuPass* pass)
     : pass(pass) {
     channels.resize(pass->channelCount());
     n_invocations = pass->invocationCount();
+
+    for (int j = 0; j < pass->channelCount(); ++j) {
+        auto ch_desc = pass->getChannelDesc(j);
+        channels[j].name = ch_desc->pipeline_channel_name;
+    }
+    if (pass->hasDepthTarget()) {
+        depth_layer_name = pass->getDepthTarget()->global_name;
+    }
 }

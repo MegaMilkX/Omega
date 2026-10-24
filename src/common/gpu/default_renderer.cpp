@@ -65,6 +65,9 @@ gpuDefaultRenderer::gpuDefaultRenderer() {
         "Clear/Shadowmap",
         "Shadowmap"
     });
+
+    pass_sm_clear = gpuPassInstance(const_cast<gpuPass*>(gpuGetPipeline()->findPass("Clear/Shadowmap")));
+    pass_shadowmap = gpuPassInstance(const_cast<gpuPass*>(gpuGetPipeline()->findPass("Shadowmap")));
 }
 
 void gpuDefaultRenderer::initView(EngineRenderView* rv) {
@@ -88,9 +91,68 @@ void gpuDefaultRenderer::initView(EngineRenderView* rv) {
     gpuGetPipeline()->initRenderTargetMap(
         rv->render_target.get(), &rseq_shadowmap
     );
+
+    gpuGetPipeline()->initPassInstance(rv->render_target.get(), &pass_sm_clear);
+    gpuGetPipeline()->initPassInstance(rv->render_target.get(), &pass_shadowmap);
 }
 
-void gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRAW_PARAMS& params) {
+static void runPass(gpuPassInstance* pass_inst, gpuRenderBucket* bucket, gpuRenderTarget* target, const DRAW_PARAMS& params, int fb_idx) {
+    gpuDbgScopedGroup dbg_grp(pass_inst->pass->getFullName());
+
+    //_updateFramebufferSizes();
+
+    const gfxm::mat4& view = params.view;
+    const gfxm::mat4& projection = params.projection;
+    const int vp_x = params.viewport_x;
+    const int vp_y = params.viewport_y;
+    const int vp_width = params.viewport_width;
+    const int vp_height = params.viewport_height;
+
+    auto pipeline = gpuGetPipeline();
+    pipeline->setCamera3d(projection, view);
+    pipeline->setCamera3dPrev(projection, params.view_prev);
+    pipeline->setViewportSize(vp_width, vp_height);
+    pipeline->setViewportRectRatio(gfxm::vec4(params.vp_rect_ratio.min.x, params.vp_rect_ratio.min.y, params.vp_rect_ratio.max.x, params.vp_rect_ratio.max.y));
+    pipeline->setTime(params.time);
+    gpuGetPipeline()->updateParamBlocks();
+
+    glDisable(GL_CULL_FACE);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_SCISSOR_TEST);
+    glDisable(GL_LINE_SMOOTH);
+    glDepthMask(GL_TRUE);
+    glDepthFunc(GL_LEQUAL);
+
+    glViewport(vp_x, vp_y, vp_width, vp_height);
+    glScissor(vp_x, vp_y, vp_width, vp_height);
+
+    gpuGetPipeline()->bindUniformBuffers();
+    gpuGetPipeline()->bindParamBlocks();
+    if (pass_inst->pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
+        return;
+    }
+    pass_inst->selectFramebuffers(target);
+    if (!pass_inst->framebuffers) {
+        assert(false);
+        return;
+    }
+    if (pass_inst->framebuffers->empty()) {
+        assert(false);
+        return;
+    }
+    if (fb_idx == -1) {
+        for (int j = 0; j < pass_inst->framebuffers->size(); ++j) {
+            pass_inst->pass->onDraw(pass_inst, target, bucket, pass_inst->pass->getId(), j, params);
+        }
+    } else {
+        pass_inst->pass->onDraw(pass_inst, target, bucket, pass_inst->pass->getId(), fb_idx, params);
+    }
+    pass_inst->commit(target);
+}
+
+void gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRAW_PARAMS& params) {    
     gpuRunSkinTasks();
     gpuUpdateTransformSync();
 
@@ -190,7 +252,10 @@ void gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRA
         params2.viewport_width = rv->getWidth();
         params2.viewport_height = rv->getHeight();*/
         params2.layer = -1;
-        rseq_shadowmap.run(bucket, tgt, params2, icascade);
+        
+        runPass(&pass_sm_clear, bucket, tgt, params2, icascade);
+        runPass(&pass_shadowmap, bucket, tgt, params2, icascade);
+        //rseq_shadowmap.run(bucket, tgt, params2, icascade);
 
         gpuGetPipeline()->setCascadeParams(lview, lproj, f, 1.f / (2.f * radius), depthRange, icascade);
     }

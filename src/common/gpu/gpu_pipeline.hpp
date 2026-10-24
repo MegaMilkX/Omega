@@ -111,6 +111,7 @@ public:
 
     void initRenderTarget(gpuRenderTarget* rt);
     void initRenderTargetMap(gpuRenderTarget* rt, gpuRenderSequence* seq);
+    void initPassInstance(gpuRenderTarget* rt, gpuPassInstance* pass_inst);
     
     virtual EngineRenderView* createView(RendererType rtype, const gfxm::rect& rc = gfxm::rect(0, 0, 1, 1));
     virtual EngineRenderView* createOffscreenView(RendererType rtype, int w, int h);

@@ -39,25 +39,6 @@ void gpuRenderSequence::init(
         }
         passes.push_back(gpuPassInstance{ pass });
     }
-
-    /*
-    // Enforces the original pipeline order. Probably a bad idea
-    std::sort(passes.begin(), passes.end(), [](const gpuPassInstance& a, const gpuPassInstance& b)->bool {
-        return a.pass->getId() < b.pass->getId();
-    });*/
-
-    for (int i = 0; i < passes.size(); ++i) {
-        gpuPassInstance* pass_inst = &passes[i];
-        gpuPass* pass = pass_inst->pass;
-        pass_inst->channels.resize(pass->channelCount());
-        for (int j = 0; j < pass->channelCount(); ++j) {
-            auto ch_desc = pass->getChannelDesc(j);
-            pass_inst->channels[j].name = ch_desc->pipeline_channel_name;
-        }
-        if (pass->hasDepthTarget()) {
-            pass_inst->depth_layer_name = pass->getDepthTarget()->global_name;
-        }
-    }
 }
 
 

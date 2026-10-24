@@ -12,6 +12,9 @@ class gpuDefaultRenderer : public gpuRenderer {
     gpuRenderSequence rseq_post;
 
     gpuRenderSequence rseq_shadowmap;
+
+    gpuPassInstance pass_sm_clear;
+    gpuPassInstance pass_shadowmap;
 public:
     gpuDefaultRenderer();
 
