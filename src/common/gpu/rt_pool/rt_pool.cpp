@@ -1,6 +1,8 @@
 #include "rt_pool.hpp"
-
 #include <assert.h>
+#include "gpu/texture/texture2d.hpp"
+#include "gpu/texture/array_texture2d.hpp"
+
 
 std::string glPixelFormatToString(GLenum value) {
     switch (value) {
@@ -36,7 +38,7 @@ std::string glPixelFormatToString(GLenum value) {
 }
 
 
-void gpuRTHandle::reset() {
+void gpuRT_Handle::reset() {
     if(!m_tex) return;
 
     m_pool->release(m_tex);
@@ -45,7 +47,7 @@ void gpuRTHandle::reset() {
 }
 
 
-void gpuRTPool::release(gpuRenderTexture* tex) {
+void gpuRT_Pool::release(gpuRT_Entry* tex) {
     assert(tex && tex->in_use);
     tex->in_use = false;
     tex->last_used_frame = frame;
@@ -56,7 +58,7 @@ void gpuRTPool::release(gpuRenderTexture* tex) {
     stats.pooled_count++;
     stats.pooled_bytes += tex->desc.estimateByteSize();
 }
-void gpuRTPool::destroy(gpuRenderTexture* tex) {
+void gpuRT_Pool::destroy(gpuRT_Entry* tex) {
     assert(!tex->in_use);
 
     const uint64_t uid = tex->uid;
@@ -66,18 +68,17 @@ void gpuRTPool::destroy(gpuRenderTexture* tex) {
         l.second(uid);
     }
     */
-    glDeleteTextures(1, &tex->glid);
     storage.erase(uid);
 }
 
-gpuRTPool::~gpuRTPool() {
+gpuRT_Pool::~gpuRT_Pool() {
     assert(stats.live_count == 0 && "Render texture pool destroyed while there are live handles");
-    std::vector<gpuRenderTexture*> all;
+    std::vector<gpuRT_Entry*> all;
     all.reserve(storage.size());
     for (auto& kv : storage) {
         all.push_back(kv.second.get());
     }
-    for (gpuRenderTexture* tex : all) {
+    for (gpuRT_Entry* tex : all) {
         destroy(tex);
     }
 }
@@ -101,31 +102,147 @@ static bool isIntegerFormat(GLenum f) {
         return false;
     }
 }
-static gpuRenderTexture* createTexture(const gpuRTDesc& desc, uint64_t uid) {
-    auto* t = new gpuRenderTexture;
+static int channelCountFromFormat(GLint fmt) {
+    switch (fmt) {
+    case GL_RED:
+    case GL_DEPTH_COMPONENT:
+    case GL_DEPTH_COMPONENT16:
+    case GL_DEPTH_COMPONENT24:
+    case GL_DEPTH_COMPONENT32F:
+        return 1;
+    case GL_RG:
+        return 2;
+    case GL_RGB:
+    case GL_SRGB:
+    case GL_RGB16F:
+    case GL_RGB32F:
+        return 3;
+    case GL_RGBA:
+    case GL_RGBA16F:
+    case GL_RGBA32F:
+        return 4;
+    }
+    return 0;
+}
+static GLenum componentTypeFromFormat(GLint fmt) {
+    switch (fmt) {
+    case GL_RGB16F:
+    case GL_RGB32F:
+    case GL_RGBA16F:
+    case GL_RGBA32F:
+        return GL_FLOAT;
+    }
+    return GL_UNSIGNED_BYTE;
+}
+/*
+static void initTargetTexture2d(
+    gpuTexture2d* tex,
+    gpuPipeline::RenderChannel& rtdesc,
+    int layer_idx, int width, int height
+) {
+    const int nchannels = channelCountFromFormat(rtdesc.format);
+    if (nchannels == 0) {
+        LOG_ERR("Render target format not supported!");
+        assert(false);
+        return;
+    }
+    const GLenum component_type = componentTypeFromFormat(rtdesc.format);
+
+    tex->changeFormat(rtdesc.format, width, height, nchannels, component_type);
+
+    tex->setWrapMode(rtdesc.wrap_mode);
+    tex->setBorderColor(rtdesc.border_color);
+
+    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
+    GL_CHECK(;);
+}
+static void initTargetArrayTexture2d(
+    gpuArrayTexture2d* tex,
+    gpuPipeline::RenderChannel& rtdesc,
+    int layer_idx, int width, int height
+) {
+    const int nchannels = channelCountFromFormat(rtdesc.format);
+    if (nchannels == 0) {
+        LOG_ERR("Render target format not supported!");
+        assert(false);
+        return;
+    }
+
+    tex->init(rtdesc.format, width, height, rtdesc.depth, nchannels);
+
+    tex->setWrapMode(rtdesc.wrap_mode);
+    tex->setBorderColor(rtdesc.border_color);
+
+    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
+    GL_CHECK(;);
+}
+*/
+static gpuRT_Entry* createTexture(const gpuRT_Desc& desc, uint64_t uid) {
+    auto* t = new gpuRT_Entry;
     t->uid = uid;
     t->desc = desc;
 
     switch (desc.type) {
-    case gpuTextureType::Tex2d:
+    case gpuTextureType::Tex2d: {
         if (desc.samples > 1) {
-            glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &t->glid);
-            glTextureStorage2DMultisample(t->glid, desc.samples, desc.format, desc.w, desc.h, GL_TRUE);
+            assert(false);
+            delete t;
+            return nullptr;
+            //glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &t->glid);
+            //glTextureStorage2DMultisample(t->glid, desc.samples, desc.format, desc.w, desc.h, GL_TRUE);
         } else {
-            glCreateTextures(GL_TEXTURE_2D, 1, &t->glid);
-            glTextureStorage2D(t->glid, desc.mip_levels, desc.format, desc.w, desc.h);
+            const int nchannels = channelCountFromFormat(desc.format);
+            if (nchannels == 0) {
+                LOG_ERR("Render target format not supported!");
+                assert(false);
+                return nullptr;
+            }
+            const GLenum component_type = componentTypeFromFormat(desc.format);
+            auto& ptex = t->tex;
+            ptex.reset(new gpuTexture2d());
+            auto tex = static_cast<gpuTexture2d*>(ptex.get());
+
+            tex->changeFormat(desc.format, desc.w, desc.h, nchannels, component_type);
+
+            tex->setWrapMode(desc.wrap_mode);
+            tex->setBorderColor(desc.border_color);
+
+            tex->_setDbgName(std::format("{}-{}", desc.dbg_name, uid));
+            GL_CHECK(;);
         }
         break;
-    case gpuTextureType::Array2d:
-        glCreateTextures(GL_TEXTURE_2D_ARRAY, 1, &t->glid);
-        glTextureStorage3D(t->glid, desc.mip_levels, desc.format, desc.w, desc.h, desc.layers);
+    }
+    case gpuTextureType::Array2d: {
+        const int nchannels = channelCountFromFormat(desc.format);
+        if (nchannels == 0) {
+            LOG_ERR("Render target format not supported!");
+            assert(false);
+            return nullptr;
+        }
+
+        auto& ptex = t->tex;
+        ptex.reset(new gpuArrayTexture2d());
+        auto tex = static_cast<gpuArrayTexture2d*>(ptex.get());
+
+        tex->init(desc.format, desc.w, desc.h, desc.layers, nchannels);
+
+        tex->setWrapMode(desc.wrap_mode);
+        tex->setBorderColor(desc.border_color);
+
+        tex->_setDbgName(std::format("{}-{}", desc.dbg_name, uid));
+        GL_CHECK(;);
         break;
+    }
     case gpuTextureType::Cube:
-        glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &t->glid);
-        glTextureStorage2D(t->glid, desc.mip_levels, desc.format, desc.w, desc.h);
+        assert(false);
+        delete t;
+        return nullptr;
+        //glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &t->glid);
+        //glTextureStorage2D(t->glid, desc.mip_levels, desc.format, desc.w, desc.h);
         break;
     default:
         assert(false);
+        delete t;
         return nullptr;
     }
 
@@ -133,7 +250,7 @@ static gpuRenderTexture* createTexture(const gpuRTDesc& desc, uint64_t uid) {
         "Target texture created: [{}, {}], fmt: {}, layers: {}, type: {}, mips: {}, samples: {}",
         desc.w, desc.h, glPixelFormatToString(desc.format), desc.layers, gpuTextureTypeToString(desc.type), desc.mip_levels, desc.samples
     ));
-
+    /*
     if (desc.samples <= 1) {
         const bool depth_or_int = isDepthFormat(desc.format) || isDepthStencilFormat(desc.format) || isIntegerFormat(desc.format);
         const GLint filter = depth_or_int ? GL_NEAREST : GL_LINEAR;
@@ -141,13 +258,14 @@ static gpuRenderTexture* createTexture(const gpuRTDesc& desc, uint64_t uid) {
         glTextureParameteri(t->glid, GL_TEXTURE_MAG_FILTER, filter);
         glTextureParameteri(t->glid, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTextureParameteri(t->glid, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    }
+    }*/
     return t;
 }
 
-gpuRTHandle gpuRTPool::acquire(gpuTextureType type, int w, int h, GLenum fmt, int layers, uint8_t mips, uint8_t samples) {
+gpuRT_Handle gpuRT_Pool::acquire(const char* dbg_name, gpuTextureType type, int w, int h, GLenum fmt, int layers, uint8_t mips, uint8_t samples) {
     return acquire(
-        gpuRTDesc{
+        gpuRT_Desc{
+            .dbg_name = dbg_name,
             .w = w,
             .h = h,
             .format = fmt,
@@ -158,10 +276,10 @@ gpuRTHandle gpuRTPool::acquire(gpuTextureType type, int w, int h, GLenum fmt, in
         }
     );
 }
-gpuRTHandle gpuRTPool::acquire(const gpuRTDesc& desc) {
+gpuRT_Handle gpuRT_Pool::acquire(const gpuRT_Desc& desc) {
     assert(desc.w > 0 && desc.h > 0 && desc.format != 0);
 
-    gpuRenderTexture* tex = nullptr;
+    gpuRT_Entry* tex = nullptr;
 
     auto it = free_list.find(desc);
     if (it != free_list.end() && !it->second.empty()) {
@@ -172,7 +290,7 @@ gpuRTHandle gpuRTPool::acquire(const gpuRTDesc& desc) {
         stats.reused_total++;
     } else {
         tex = createTexture(desc, next_uid++);
-        storage.emplace(tex->uid, std::unique_ptr<gpuRenderTexture>(tex));
+        storage.emplace(tex->uid, std::unique_ptr<gpuRT_Entry>(tex));
         stats.created_total++;
     }
 
@@ -181,10 +299,10 @@ gpuRTHandle gpuRTPool::acquire(const gpuRTDesc& desc) {
     stats.live_count++;
     stats.live_bytes += desc.estimateByteSize();
 
-    return gpuRTHandle(this, tex);
+    return gpuRT_Handle(this, tex);
 }
 
-void gpuRTPool::logStats() const {
+void gpuRT_Pool::logStats() const {
     LOG_DBG("=== RT Pool Stats ===");
     LOG_DBG(std::format("\tlive_count: {}, live_bytes: {}", stats.live_count, stats.live_bytes));
     LOG_DBG(std::format("\tpooled_count: {}, pooled_bytes: {}", stats.pooled_count, stats.pooled_bytes));
@@ -192,7 +310,7 @@ void gpuRTPool::logStats() const {
     LOG_DBG("=====================");
 }
 
-void gpuRTPool::trim(uint32_t max_idle_frames) {
+void gpuRT_Pool::trim(uint32_t max_idle_frames) {
     for (auto it = free_list.begin(); it != free_list.end();) {
         auto& vec = it->second;
 
@@ -202,7 +320,7 @@ void gpuRTPool::trim(uint32_t max_idle_frames) {
         }
 
         for (size_t i = 0; i < first_keep; ++i) {
-            gpuRenderTexture* tex = vec[i];
+            gpuRT_Entry* tex = vec[i];
             stats.pooled_count--;
             stats.pooled_bytes -= tex->desc.estimateByteSize();
             destroy(tex);
@@ -217,9 +335,9 @@ void gpuRTPool::trim(uint32_t max_idle_frames) {
     }
 }
 
-void gpuRTPool::releaseAllUnused() {
+void gpuRT_Pool::releaseAllUnused() {
     for (auto& kv : free_list) {
-        for (gpuRenderTexture* tex : kv.second) {
+        for (gpuRT_Entry* tex : kv.second) {
             stats.pooled_count--;
             stats.pooled_bytes -= tex->desc.estimateByteSize();
             destroy(tex);

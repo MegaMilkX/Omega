@@ -3,99 +3,42 @@
 #include "gpu/gpu.hpp"
 #include "gpu/gpu_pipeline.hpp"
 
-static int channelCountFromFormat(GLint fmt) {
-    switch (fmt) {
-    case GL_RED:
-    case GL_DEPTH_COMPONENT:
-    case GL_DEPTH_COMPONENT16:
-    case GL_DEPTH_COMPONENT24:
-    case GL_DEPTH_COMPONENT32F:
-        return 1;
-    case GL_RG:
-        return 2;
-    case GL_RGB:
-    case GL_SRGB:
-    case GL_RGB16F:
-    case GL_RGB32F:
-        return 3;
-    case GL_RGBA:
-    case GL_RGBA16F:
-    case GL_RGBA32F:
-        return 4;
-    }
-    return 0;
-}
-static GLenum componentTypeFromFormat(GLint fmt) {
-    switch (fmt) {
-    case GL_RGB16F:
-    case GL_RGB32F:
-    case GL_RGBA16F:
-    case GL_RGBA32F:
-        return GL_FLOAT;
-    }
-    return GL_UNSIGNED_BYTE;
-}
-static void initTargetTexture2d(
-    gpuTexture2d* tex,
-    gpuPipeline::RenderChannel& rtdesc,
-    int layer_idx, int width, int height
-) {
-    const int nchannels = channelCountFromFormat(rtdesc.format);
-    if (nchannels == 0) {
-        LOG_ERR("Render target format not supported!");
-        assert(false);
-        return;
-    }
-    const GLenum component_type = componentTypeFromFormat(rtdesc.format);
-
-    tex->changeFormat(rtdesc.format, width, height, nchannels, component_type);
-
-    tex->setWrapMode(rtdesc.wrap_mode);
-    tex->setBorderColor(rtdesc.border_color);
-
-    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
-    GL_CHECK(;);
-}
-static void initTargetArrayTexture2d(
-    gpuArrayTexture2d* tex,
-    gpuPipeline::RenderChannel& rtdesc,
-    int layer_idx, int width, int height
-) {
-    const int nchannels = channelCountFromFormat(rtdesc.format);
-    if (nchannels == 0) {
-        LOG_ERR("Render target format not supported!");
-        assert(false);
-        return;
-    }
-
-    tex->init(rtdesc.format, width, height, rtdesc.depth, nchannels);
-
-    tex->setWrapMode(rtdesc.wrap_mode);
-    tex->setBorderColor(rtdesc.border_color);
-
-    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
-    GL_CHECK(;);
-}
 
 gpuRenderTarget::~gpuRenderTarget() {
 
 }
 
-static bool initTexture(gpuPipeline::RenderChannel* pipe_ch, gpuRenderTarget::TextureLayer* rt_layer, const gfxm::ivec2& sz, int ibuf) {
+static bool initTexture(gpuPipeline::RenderChannel* pipe_ch, gpuRenderTarget::TextureLayer* rt_layer, gpuRT_Pool& pool, const gfxm::ivec2& sz, int ibuf) {
     if (pipe_ch->depth == 1) {
-        auto ptr = new gpuTexture2d;
-        rt_layer->textures[ibuf].reset(ptr);
-        initTargetTexture2d(ptr, *pipe_ch, ibuf, sz.x, sz.y);
+        rt_layer->textures[ibuf] = pool.acquire(
+            pipe_ch->name.c_str(),
+            gpuTextureType::Tex2d,
+            sz.x, sz.y,
+            pipe_ch->format,
+            1, 1, 1
+        );
     } else if (pipe_ch->depth > 1) {
-        auto ptr = new gpuArrayTexture2d;
-        rt_layer->textures[ibuf].reset(ptr);
-        initTargetArrayTexture2d(ptr, *pipe_ch, ibuf, sz.x, sz.y);
+        rt_layer->textures[ibuf] = pool.acquire(
+            pipe_ch->name.c_str(),
+            gpuTextureType::Array2d,
+            sz.x, sz.y,
+            pipe_ch->format,
+            pipe_ch->depth, 1, 1
+        );
     } else {
         LOG_ERR("Invalid target texture depth value: " << pipe_ch->depth);
         assert(false);
         return false;
     }
     return true;
+}
+
+void gpuRenderTarget::beginFrame() {
+    rt_pool.beginFrame();
+}
+
+void gpuRenderTarget::endFrame() {
+    rt_pool.trim();
 }
 
 gpuRenderTarget::TextureLayer* gpuRenderTarget::ensureChannel(const std::string& name, bool double_buffered) {
@@ -126,7 +69,7 @@ gpuRenderTarget::TextureLayer* gpuRenderTarget::ensureChannel(const std::string&
         ch.size = pipe_ch->size;
         
         auto sz = pipe_ch->size.resolve(width, height);
-        initTexture(pipe_ch, &ch, sz, 0);
+        initTexture(pipe_ch, &ch, rt_pool, sz, 0);
         LOG_DBG("ensureChannel: '" << name << "'");
     }
     
@@ -136,7 +79,7 @@ gpuRenderTarget::TextureLayer* gpuRenderTarget::ensureChannel(const std::string&
         auto pipe_ch = gpuGetPipeline()->getChannel(pipe_ch_idx);
         
         auto sz = ch->size.resolve(width, height);
-        initTexture(pipe_ch, ch, sz, 1);
+        initTexture(pipe_ch, ch, rt_pool, sz, 1);
         ch->double_buffered = true;
         LOG_DBG("ensureChannel: '" << name << "': double");
     }
@@ -185,9 +128,9 @@ gpuTexture2d* gpuRenderTarget::getTexture(const char* name, int buffer_idx) {
     auto ch = getChannel(name);
     if(!ch) return nullptr;
     if (buffer_idx == RT_BUFFER_LAST_WRITTEN) {
-        return dynamic_cast<gpuTexture2d*>(ch->textures[ch->lwt].get());
+        return dynamic_cast<gpuTexture2d*>(ch->textures[ch->lwt]->tex.get());
     }
-    return dynamic_cast<gpuTexture2d*>(ch->textures[buffer_idx].get());
+    return dynamic_cast<gpuTexture2d*>(ch->textures[buffer_idx]->tex.get());
 }
 
 void gpuRenderTarget::setSize(int width, int height) {
@@ -201,10 +144,16 @@ void gpuRenderTarget::setSize(int width, int height) {
         auto sz = layer->size.resolve(width, height);
 
         // TODO: Anything other than a 2d texture will not be resized
-        gpuTexture2d* a = dynamic_cast<gpuTexture2d*>(layer->textures[0].get());
-        gpuTexture2d* b = dynamic_cast<gpuTexture2d*>(layer->textures[1].get());
-        if(a) a->resize(sz.x, sz.y);
-        if(b) b->resize(sz.x, sz.y);
+        gpuRT_Entry* e0 = layer->textures[0].get();
+        gpuRT_Entry* e1 = layer->textures[1].get();
+        if (e0) {
+            gpuTexture2d* t = dynamic_cast<gpuTexture2d*>(e0->tex.get());
+            if(t) t->resize(sz.x, sz.y);
+        }
+        if (e1) {
+            gpuTexture2d* t = dynamic_cast<gpuTexture2d*>(e1->tex.get());
+            if(t) t->resize(sz.x, sz.y);
+        }
     }
 }
 

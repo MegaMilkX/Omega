@@ -323,7 +323,7 @@ void gpuDrawToDefaultFrameBuffer(gpuRenderTarget* target, const gfxm::rect& rc_r
     auto& target_channel = target->channels[target->default_output_texture];
     const int lwt        = target->channels[target->default_output_texture]->lwt;
 
-    auto tex = target_channel->textures[lwt].get();
+    auto tex = target_channel->textures[lwt]->tex.get();
 
     gpuDrawTextureToDefaultFrameBuffer(
         tex,

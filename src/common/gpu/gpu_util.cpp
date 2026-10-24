@@ -110,7 +110,7 @@ void gpuBindSamplers(const gpuRenderTarget* target, gpuPassInstance* pass_inst, 
                 continue;
             }
             
-            texture_id = rt_ch->textures[rt_ch->lwt]->getId();
+            texture_id = rt_ch->textures[rt_ch->lwt]->tex->getId();
             break;
         }
         default:

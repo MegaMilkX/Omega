@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <stdint.h>
 #include "platform/gl/glextutil.h"
 #include "gpu/texture/texture.hpp"
@@ -52,21 +53,29 @@ inline size_t gpu_rt_bytesPerPixel(GLenum f) {
     }
 }
 
-struct gpuRTDesc {
+struct gpuRT_Desc {
+    std::string dbg_name;
     int32_t w = 0;
     int32_t h = 0;
     GLenum  format = 0;
     int32_t layers = 1;
     gpuTextureType type = gpuTextureType::Tex2d;
+    GPU_TEXTURE_WRAP wrap_mode;
+    gfxm::vec4 border_color;
     uint8_t mip_levels = 1;
     uint8_t samples = 1; // UNUSED, for multisample textures
 
-    bool operator==(const gpuRTDesc& other) const {
+    bool operator==(const gpuRT_Desc& other) const {
         return w == other.w
             && h == other.h
             && layers == other.layers
             && format == other.format
             && type == other.type
+            && wrap_mode == other.wrap_mode
+            && border_color.x == border_color.x
+            && border_color.y == border_color.y
+            && border_color.z == border_color.z
+            && border_color.w == border_color.w
             && samples == other.samples
             && mip_levels == other.mip_levels;
     }
@@ -101,40 +110,40 @@ struct gpuRTDesc {
 };
 
 struct gpuRTDescHash {
-    size_t operator() (const gpuRTDesc& d) const {
+    size_t operator() (const gpuRT_Desc& d) const {
         return d.hash();
     }
 };
 
-struct gpuRenderTexture {
-    GLuint      glid = 0;
+struct gpuRT_Entry {
+    std::unique_ptr<gpuTexture> tex;
     uint64_t    uid = 0;
-    gpuRTDesc   desc;
+    gpuRT_Desc   desc;
     uint64_t    last_used_frame = 0;
     bool        in_use = false;
 };
 
-class gpuRTHandle {
-    friend class gpuRTPool;
-    gpuRTPool* m_pool = nullptr;
-    gpuRenderTexture* m_tex = nullptr;
+class gpuRT_Handle {
+    friend class gpuRT_Pool;
+    gpuRT_Pool* m_pool = nullptr;
+    gpuRT_Entry* m_tex = nullptr;
 
-    gpuRTHandle(gpuRTPool* pool, gpuRenderTexture* tex) : m_pool(pool), m_tex(tex)
+    gpuRT_Handle(gpuRT_Pool* pool, gpuRT_Entry* tex) : m_pool(pool), m_tex(tex)
     {}
 public:
-    gpuRTHandle() = default;
-    gpuRTHandle(const gpuRTHandle&) = delete;
-    gpuRTHandle(gpuRTHandle&& other) noexcept
+    gpuRT_Handle() = default;
+    gpuRT_Handle(const gpuRT_Handle&) = delete;
+    gpuRT_Handle(gpuRT_Handle&& other) noexcept
     : m_pool(other.m_pool), m_tex(other.m_tex) {
         other.m_pool = nullptr;
         other.m_tex = nullptr;
     }
-    ~gpuRTHandle() {
+    ~gpuRT_Handle() {
         reset();
     }
 
-    gpuRTHandle& operator=(const gpuRTHandle&) = delete;
-    gpuRTHandle& operator=(gpuRTHandle&& other) noexcept {
+    gpuRT_Handle& operator=(const gpuRT_Handle&) = delete;
+    gpuRT_Handle& operator=(gpuRT_Handle&& other) noexcept {
         if (this == &other) {
             return *this;
         }
@@ -148,17 +157,16 @@ public:
 
     explicit operator bool() const { return m_tex != nullptr; }
 
-    gpuRenderTexture* get() const { return m_tex; }
-    gpuRenderTexture* operator->() const { return m_tex; }
-    GLuint glName() const { return m_tex ? m_tex->glid : 0; }
+    gpuRT_Entry* get() const { return m_tex; }
+    gpuRT_Entry* operator->() const { return m_tex; }
     uint64_t uid() const { return m_tex ? m_tex->uid : 0; }
-    const gpuRTDesc& desc() const { return m_tex->desc; }
+    const gpuRT_Desc& desc() const { return m_tex->desc; }
 
     void reset();
 };
 
-class gpuRTPool {
-    friend gpuRTHandle;
+class gpuRT_Pool {
+    friend gpuRT_Handle;
 public:
     struct Stats {
         size_t live_count = 0;
@@ -172,21 +180,21 @@ private:
     uint64_t frame = 1;
     uint64_t next_uid = 1;
 
-    std::unordered_map<uint64_t, std::unique_ptr<gpuRenderTexture>> storage;
-    std::unordered_map<gpuRTDesc, std::vector<gpuRenderTexture*>, gpuRTDescHash> free_list;
+    std::unordered_map<uint64_t, std::unique_ptr<gpuRT_Entry>> storage;
+    std::unordered_map<gpuRT_Desc, std::vector<gpuRT_Entry*>, gpuRTDescHash> free_list;
 
     Stats stats;
 
-    void release(gpuRenderTexture*);
-    void destroy(gpuRenderTexture*);
+    void release(gpuRT_Entry*);
+    void destroy(gpuRT_Entry*);
 public:
-    gpuRTPool() = default;
-    gpuRTPool(const gpuRTPool&) = delete;
-    gpuRTPool& operator=(const gpuRTPool&) = delete;
-    ~gpuRTPool();
+    gpuRT_Pool() = default;
+    gpuRT_Pool(const gpuRT_Pool&) = delete;
+    gpuRT_Pool& operator=(const gpuRT_Pool&) = delete;
+    ~gpuRT_Pool();
 
-    gpuRTHandle acquire(gpuTextureType type, int w, int h, GLenum fmt, int layers = 1, uint8_t mips = 1, uint8_t samples = 1);
-    gpuRTHandle acquire(const gpuRTDesc& desc);
+    gpuRT_Handle acquire(const char* dbg_name, gpuTextureType type, int w, int h, GLenum fmt, int layers = 1, uint8_t mips = 1, uint8_t samples = 1);
+    gpuRT_Handle acquire(const gpuRT_Desc& desc);
 
     Stats getStats() const { return stats; }
     void logStats() const;

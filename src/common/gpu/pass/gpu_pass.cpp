@@ -29,10 +29,10 @@ static void attachClearChannel(
     gpuRenderTarget::TextureLayer* layer, int k, int& attachment_idx
 ) {
     if (layer->double_buffered) {
-        attachColorTarget(fb, attachment_idx++, std::format("{}{}", d->target_local_name, 0), layer->textures[0].get(), k);
-        attachColorTarget(fb, attachment_idx++, std::format("{}{}", d->target_local_name, 1), layer->textures[1].get(), k);
+        attachColorTarget(fb, attachment_idx++, std::format("{}{}", d->target_local_name, 0), layer->textures[0]->tex.get(), k);
+        attachColorTarget(fb, attachment_idx++, std::format("{}{}", d->target_local_name, 1), layer->textures[1]->tex.get(), k);
     } else {
-        attachColorTarget(fb, attachment_idx++, d->target_local_name, layer->textures[0].get(), k);
+        attachColorTarget(fb, attachment_idx++, d->target_local_name, layer->textures[0]->tex.get(), k);
     }
 }
 
@@ -66,7 +66,7 @@ static std::unique_ptr<gpuFrameBuffer> buildFramebuffer(gpuRenderTarget* rt, gpu
             LOG_DBG(std::format("\t[C{:}/L{:}/B{:}] '{}'", ch_pass->fb_attachment_idx, k, ibuf, ch_pass->pipeline_channel_name));
             attachColorTarget(
                 fb.get(), ch_pass->fb_attachment_idx, ch_pass->target_local_name,
-                layer->textures[ibuf].get(), k
+                layer->textures[ibuf]->tex.get(), k
             );
         }
     }
@@ -75,7 +75,7 @@ static std::unique_ptr<gpuFrameBuffer> buildFramebuffer(gpuRenderTarget* rt, gpu
         auto* layer = rt->getChannel(inst.depth_target_idx);
         assert(layer);
         LOG_DBG(std::format("\t[D/L{:}/B{:}] '{}'", k, 0, inst.depth_layer_name));
-        attachDepth(fb.get(), layer->textures[0].get(), k);
+        attachDepth(fb.get(), layer->textures[0]->tex.get(), k);
     }
 
     if (!fb->validate()) {

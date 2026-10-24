@@ -549,7 +549,7 @@ static int countInvocations(gpuRenderTarget* rt, gpuPassInstance& pass_inst, con
             assert(false);
             return false;
         }
-        gpuTexture* tex = layer->textures[0].get();
+        gpuTexture* tex = layer->textures[0]->tex.get();
         const gpuTextureType type = tex->getType();
         if (type == gpuTextureType::Tex2d) {
             return true;
@@ -642,6 +642,8 @@ void gpuPipeline::drawSingleView(EngineRenderView* rv, float time) {
     gpuRenderTarget* target = rv->getRenderTarget();
     gpuRenderBucket* bucket = rv->getRenderBucket();
 
+    target->beginFrame();
+
     timer timer_query;
     timer_query.start();
     for (int j = 0; j < rv->queryInterfaceCount(); ++j) {
@@ -669,6 +671,7 @@ void gpuPipeline::drawSingleView(EngineRenderView* rv, float time) {
     };
 
     renderer->draw(bucket, rv, params);
+    target->endFrame();
 }
 
 void gpuPipeline::draw(gpuRenderTarget* target, gpuRenderBucket* bucket, const DRAW_PARAMS& params) {

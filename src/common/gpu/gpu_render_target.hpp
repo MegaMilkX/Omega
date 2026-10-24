@@ -4,6 +4,7 @@
 #include "gpu/types.hpp"
 #include "gpu/texture/texture2d.hpp"
 #include "gpu/gpu_framebuffer.hpp"
+#include "gpu/rt_pool/rt_pool.hpp"
 
 
 constexpr int RT_BUFFER_LAST_WRITTEN = -1;
@@ -16,13 +17,13 @@ class gpuRenderSequence;
 class gpuRenderTarget {
     friend gpuPipeline;
 
-
+    gpuRT_Pool rt_pool;
 
     int width = 800;
     int height = 600;
 public:
     struct TextureLayer {
-        std::unique_ptr<gpuTexture> textures[2];
+        gpuRT_Handle textures[2];
         int idx = 0;
         int lwt = 0; // Used to get the last written to texture for debug and stuff, dynamically updated during rendering
         gpu_channel_size size;
@@ -61,6 +62,9 @@ public:
     {}
 
     ~gpuRenderTarget();
+
+    void beginFrame();
+    void endFrame();
 
     TextureLayer* ensureChannel(const std::string& name, bool double_buffered);
     TextureLayer* getChannel(const std::string& name);
