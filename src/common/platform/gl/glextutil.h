@@ -146,6 +146,13 @@ extern PFNGLCOMPRESSEDTEXIMAGE2DPROC glCompressedTexImage2D;
 extern PFNGLTEXSTORAGE3DPROC        glTexStorage3D;
 extern PFNGLTEXIMAGE3DPROC          glTexImage3D;
 extern PFNGLTEXBUFFERPROC           glTexBuffer;
+// DSA
+extern PFNGLCREATETEXTURESPROC      glCreateTextures;
+extern PFNGLTEXTURESTORAGE2DMULTISAMPLEPROC glTextureStorage2DMultisample;
+extern PFNGLTEXTURESTORAGE2DPROC    glTextureStorage2D;
+extern PFNGLTEXTURESTORAGE3DPROC    glTextureStorage3D;
+extern PFNGLTEXTUREPARAMETERIPROC   glTextureParameteri;
+
 
 //========================
 // Framebuffers
