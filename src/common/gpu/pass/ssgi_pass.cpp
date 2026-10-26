@@ -14,16 +14,9 @@ gpuSSGIPass::gpuSSGIPass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi"));
 }
 
-void gpuSSGIPass::onDraw(
-    gpuPassInstance* inst,
-    gpuRenderTarget* target,
-    gpuRenderBucket* bucket,
-    pipe_pass_id_t pass_id,
-    int fb_idx,
-    const DRAW_PARAMS& params
-) {
+void gpuSSGIPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb_idx, params);
+    bindFramebuffer(inst, target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);
@@ -56,16 +49,9 @@ gpuSSGIDenoisePass::gpuSSGIDenoisePass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi_denoise"));
 }
 
-void gpuSSGIDenoisePass::onDraw(
-    gpuPassInstance* inst,
-    gpuRenderTarget* target,
-    gpuRenderBucket* bucket,
-    pipe_pass_id_t pass_id,
-    int fb_idx,
-    const DRAW_PARAMS& params
-) {
+void gpuSSGIDenoisePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb_idx, params);
+    bindFramebuffer(inst, target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);
@@ -96,16 +82,9 @@ gpuSSGIComposePass::gpuSSGIComposePass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi_compose"));
 }
 
-void gpuSSGIComposePass::onDraw(
-    gpuPassInstance* inst,
-    gpuRenderTarget* target,
-    gpuRenderBucket* bucket,
-    pipe_pass_id_t pass_id,
-    int fb_idx,
-    const DRAW_PARAMS& params
-) {
+void gpuSSGIComposePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb_idx, params);
+    bindFramebuffer(inst, target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);

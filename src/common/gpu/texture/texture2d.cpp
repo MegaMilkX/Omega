@@ -3,7 +3,11 @@
 
 
 gpuTexture2d::FormatInfo gpuTexture2d::selectFormat2(GLint internalFormat, int channels, bool bgr) const {
-    if (internalFormat == GL_DEPTH_COMPONENT) {
+    if (internalFormat == GL_DEPTH_COMPONENT
+        || internalFormat == GL_DEPTH_COMPONENT16
+        || internalFormat == GL_DEPTH_COMPONENT32
+        || internalFormat == GL_DEPTH_COMPONENT32F
+    ) {
         return { GL_DEPTH_COMPONENT, 1 };
     }
     if (channels == 1) {

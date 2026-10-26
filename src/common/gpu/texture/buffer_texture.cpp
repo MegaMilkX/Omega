@@ -3,10 +3,6 @@
 
 gpuBufferTexture::gpuBufferTexture() {
     glGenTextures(1, &id);
-    glActiveTexture(GL_TEXTURE0);
-    GL_CHECK(glBindTexture(GL_TEXTURE_BUFFER, id));
-
-    glBindTexture(GL_TEXTURE_BUFFER, 0);
 }
 
 gpuBufferTexture::~gpuBufferTexture() {
@@ -17,8 +13,8 @@ void gpuBufferTexture::setData(void* data, size_t byteCount) {
     width = byteCount / (sizeof(float) * 4);
     buffer.setTextureData(data, byteCount);
     glActiveTexture(GL_TEXTURE0);
-    GL_CHECK(glBindTexture(GL_TEXTURE_BUFFER, id));
-    GL_CHECK(glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, buffer.getId()));
+    glBindTexture(GL_TEXTURE_BUFFER, id);
+    glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, buffer.getId());
     glBindTexture(GL_TEXTURE_BUFFER, 0);
 }
 

@@ -29,7 +29,6 @@ struct GPU_INTERMEDIATE_PASS_DESC {
 
     void addTexture(const std::string& name, GLuint id, SHADER_SAMPLER_TYPE type) {
         auto& sampler = textures[name];
-        sampler.pipe_channel_index = 0; // TODO: Figure out what's this for
         sampler.slot = 0; // Slot gets resolved during renderable's compilation
         sampler.source = SHADER_SAMPLER_SOURCE_GPU;
         sampler.texture_id = id;

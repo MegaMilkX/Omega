@@ -2,9 +2,7 @@
 
 
 gpuArrayTexture2d::gpuArrayTexture2d() {
-    GL_CHECK(;);
     glGenTextures(1, &id);
-    GL_CHECK(;);
 }
 gpuArrayTexture2d::~gpuArrayTexture2d() {
     glDeleteTextures(1, &id);

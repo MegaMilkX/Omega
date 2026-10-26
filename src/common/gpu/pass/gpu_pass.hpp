@@ -33,6 +33,11 @@ public:
 };
 
 struct gpuPassInstance {
+    struct SamplingData {
+        GLuint tex_id = 0;
+        GLenum target = GL_TEXTURE_2D;
+    };
+
     using fb_set_t = std::vector<std::unique_ptr<gpuFrameBuffer>>;
     gpuPass* pass = nullptr;
 
@@ -46,6 +51,7 @@ struct gpuPassInstance {
     std::unordered_map<uint32_t, std::unique_ptr<fb_set_t>> fb_sets;
     fb_set_t* framebuffers = nullptr;   // framebuffers currently in use
                                         // selected by selectFramebuffers() before each pass draw
+    std::vector<SamplingData> texture_input_scratch; // Valid only during a pass' execution
     int n_invocations = 0;
 
     gpuPassInstance() = default;
@@ -72,10 +78,6 @@ class gpuPass {
         std::string global_name;
         int global_index = -1;
     };
-    struct SamplerSlotFrameImagePair {
-        int sampler_slot;
-        int channel_idx;
-    };
 public:
     struct ChannelDesc {
         std::string pipeline_channel_name;
@@ -83,6 +85,7 @@ public:
         std::string target_local_name;
         int pipe_channel_idx = -1;
         int fb_attachment_idx = -1;
+        int input_idx = -1;
         bool reads = false;
         bool writes = false;
     };
@@ -103,10 +106,6 @@ private:
 
     DepthTargetDesc depth_target;
 
-    /*
-    std::vector<RHSHARED<gpuShaderProgram>> shaders;
-    std::vector<ShaderSamplerSet> sampler_sets;
-    */
     std::vector<ResourceRef<gpuShaderSet>> base_shader_sets;
     RHSHARED<gpuShaderProgram> default_program;
     GLenum default_draw_buffers[GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS];
@@ -115,11 +114,11 @@ private:
     std::vector<TextureDesc> textures;
 
     std::vector<ChannelDesc> channels;
-    std::map<std::string, int> channels_by_name;
+    std::map<std::string, int, std::less<>> channels_by_name;
     int fb_color_attachment_count = 0;
+    int color_input_count = 0;
 
     // Compiled
-    std::vector<SamplerSlotFrameImagePair> sampler_slot_frame_image_pairs;
     int n_invocations = 1;
 
 protected:
@@ -149,35 +148,7 @@ protected:
         );
     }
 
-    void bindFramebuffer(gpuPassInstance* inst, gpuRenderTarget* target, int fb_idx, const DRAW_PARAMS& params) {
-        if (!inst->framebuffers) {
-            assert(false);
-            return;
-        }
-        auto fb = inst->getCurrentFramebuffer(fb_idx);
-        gpuFrameBufferBind(fb);
-
-        gfxm::ivec2 fbsz = fb->getSize();
-
-        auto tgt = target;
-        gfxm::ivec2 tgtsz(tgt->getWidth(), tgt->getHeight());
-
-        float vpfx = params.viewport_x / float(tgtsz.x);
-        float vpfy = params.viewport_y / float(tgtsz.y);
-        float vpfw = params.viewport_width / float(tgtsz.x);
-        float vpfh = params.viewport_height / float(tgtsz.y);
-
-        glViewport(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
-        glScissor(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
-
-        uint8_t color_mask = inst->pass->getColorMask();
-        glColorMask(
-            (color_mask & 0x1) ? GL_TRUE : GL_FALSE,
-            (color_mask & 0x2) ? GL_TRUE : GL_FALSE,
-            (color_mask & 0x4) ? GL_TRUE : GL_FALSE,
-            (color_mask & 0x8) ? GL_TRUE : GL_FALSE
-        );
-    }
+    void bindFramebuffer(gpuPassInstance* inst, gpuRenderTarget* target, gpuFrameBuffer* fb, const DRAW_PARAMS& params);
     void bindDrawBuffers(gpuPassInstance* inst, int fb_idx) {
         if (inst->framebuffers) {
             assert(false);
@@ -252,6 +223,13 @@ public:
         }
         return &channels[it->second];
     }
+    const ChannelDesc* getChannelDesc(std::string_view name) const {
+        auto it = channels_by_name.find(name);
+        if (it == channels_by_name.end()) {
+            return 0;
+        }
+        return &channels[it->second];
+    }
     const ChannelDesc* getChannelDescByShaderTargetName(const std::string& name) const {
         for (int i = 0; i < channels.size(); ++i) {
             if (channels[i].target_local_name == name) {
@@ -281,6 +259,10 @@ public:
     
     int channelCount() const {
         return channels.size();
+    }
+
+    int sourceCount() const {
+        return color_input_count;
     }
 
     const DepthTargetDesc* getDepthTarget() const {
@@ -387,6 +369,8 @@ public:
         desc.reads = true;
         desc.pipeline_channel_name = channel_name;
         desc.source_local_name = shader_sampler_name;
+        desc.input_idx = color_input_count++;
+        ++color_input_count;
         return this;
     }
     const std::string& getColorSourcePipelineName(int i) const {
@@ -396,12 +380,13 @@ public:
     void sortCommands(gpuRenderCmd* commands, size_t count, const DRAW_PARAMS& params);
 
     virtual void onCompiled(gpuPipeline* pipeline) {}
-    virtual void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, pipe_pass_id_t pass_id, int fb_idx, const DRAW_PARAMS& params) {}
+    virtual void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {}
 };
 
 inline gpuPassInstance::gpuPassInstance(gpuPass* pass)
     : pass(pass) {
     channels.resize(pass->channelCount());
+    texture_input_scratch.resize(pass->sourceCount());
     n_invocations = pass->invocationCount();
 
     for (int j = 0; j < pass->channelCount(); ++j) {

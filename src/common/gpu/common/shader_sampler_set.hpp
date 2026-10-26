@@ -30,11 +30,11 @@ struct ShaderSamplerSet {
     };
     struct Sampler {
         SHADER_SAMPLER_SOURCE source;
-        SHADER_SAMPLER_TYPE type;
+        SHADER_SAMPLER_TYPE type; // type is not known in advance anymore if source is SHADER_SAMPLER_SOURCE_CHANNEL_IDX
         int slot;
         union {
             GLuint texture_id;
-            uint32_t pipe_channel_index;
+            uint32_t pass_input_idx;
             //ChannelBufferIdx channel_idx;
             uint32_t key;
         };
@@ -54,7 +54,7 @@ struct ShaderSamplerSet {
                 break;
             case SHADER_SAMPLER_SOURCE_CHANNEL_IDX:
                 //channel_idx = other.channel_idx;
-                pipe_channel_index = other.pipe_channel_index;
+                pass_input_idx = other.pass_input_idx;
                 break;
             default:
                 // Unsupported

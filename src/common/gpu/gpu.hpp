@@ -9,6 +9,7 @@
 #include "config.hpp"
 #include "param_block/transform_block.hpp"
 #include "transform_node/transform_node.hpp"
+#include "gpu/rt_pool/rt_entry.hpp"
 
 
 bool gpuInit();
@@ -47,6 +48,7 @@ void gpuDrawTextureToDefaultFrameBuffer(
     const gfxm::rect& rc_ratio = gfxm::rect(0,0,1,1)
 );
 void gpuDrawToDefaultFrameBuffer(gpuRenderTarget* target, const gfxm::rect& rc_ratio);
+void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio);
 void gpuDrawTextureToFramebuffer(gpuTexture2d* texture, GLuint framebuffer, int* vp);
 
 gpuAssetCache* gpuGetAssetCache();

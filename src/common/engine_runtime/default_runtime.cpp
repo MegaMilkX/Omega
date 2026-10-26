@@ -35,6 +35,7 @@ void DefaultRuntime::onDisplayChanged(int w, int h) {
 
 #include "gpu/default_renderer.hpp"
 
+float G_TIMING_TEST = .0f;
 void DefaultRuntime::run() {
     // Init
     {
@@ -255,6 +256,7 @@ and challenged Morgoth to come forth to single combat. And Morgoth came.)", { "p
                 stats_label->setContent(
                     std::format(
                         "Frame time (no vsync):\t{:.3f}ms\n"
+                        "TEST:\t\t\t\t\t{:.3f}ms\n"
                         "Leftover:\t\t\t\t{:.3f}ms\t{:.2f}%\n"
                         "CPU draw:\t\t\t\t{:.3f}ms\n"
                         "SwapBuffers:\t\t\t{:.3f}ms\n"
@@ -269,6 +271,7 @@ and challenged Morgoth to come forth to single combat. And Morgoth came.)", { "p
                         "Skin task execs:\t\t{}\n"
                         "Total shaders compiled:\t{}",
                         stats.frame_time_no_vsync * 1000.f,
+                        G_TIMING_TEST * 1000.f,
                         (stats.frame_time - stats.frame_time_no_vsync) * 1000.f, leftover_perc,
                         stats.cpu_draw_time * 1000.f,
                         stats.gpu_wait_time * 1000.f,
@@ -315,13 +318,15 @@ and challenged Morgoth to come forth to single combat. And Morgoth came.)", { "p
             }
         }
 
+        std::vector<gpuRT_Handle> view_results;
         for (int i = 0; i < gpuGetPipeline()->viewCount(); ++i) {
             EngineRenderView* rv = gpuGetPipeline()->getView(i);
-            gpuGetPipeline()->drawSingleView(rv, total_time);
+            gpuRT_Handle r = gpuGetPipeline()->drawSingleView(rv, total_time);
+            view_results.emplace_back(std::move(r));
         }
 
         // Blit to screen
-        for (int i = 0; i < gpuGetPipeline()->viewCount(); ++i) {
+        for (int i = 0; i < view_results.size(); ++i) {
             auto view = gpuGetPipeline()->getView(i);
             if (view->isOffscreen()) {
                 continue;
@@ -329,7 +334,7 @@ and challenged Morgoth to come forth to single combat. And Morgoth came.)", { "p
 
             if (gpuRenderTarget* rt = view->getRenderTarget()) {
                 auto rc = view->getRect();
-                gpuDrawToDefaultFrameBuffer(rt, rc);
+                gpuDrawToDefaultFrameBuffer(std::move(view_results[i]), rc);
                 /*
                 gpuDrawTextureToDefaultFrameBuffer(
                     rt->getTexture("Depth"), nullptr,

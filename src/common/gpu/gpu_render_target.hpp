@@ -66,6 +66,8 @@ public:
     void beginFrame();
     void endFrame();
 
+    gpuRT_Pool* getRTPool() { return &rt_pool; }
+
     TextureLayer* ensureChannel(const std::string& name, bool double_buffered);
     TextureLayer* getChannel(const std::string& name);
     TextureLayer* getChannel(int i);

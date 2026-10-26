@@ -110,7 +110,7 @@ void gpuPipeline::updatePasses() {
             sampler.source = SHADER_SAMPLER_SOURCE_CHANNEL_IDX;
             sampler.type = sampler_type;
             sampler.slot = slot;
-            sampler.pipe_channel_index = chidx;
+            sampler.pass_input_idx = ch_desc->input_idx;
             sampler_set->add(sampler);
         }
     }
@@ -637,7 +637,7 @@ void gpuPipeline::destroyView(EngineRenderView* v) {
     }
 }
 
-void gpuPipeline::drawSingleView(EngineRenderView* rv, float time) {
+gpuRT_Handle gpuPipeline::drawSingleView(EngineRenderView* rv, float time) {
     gpuRenderer* renderer = rv->getRenderer();
     gpuRenderTarget* target = rv->getRenderTarget();
     gpuRenderBucket* bucket = rv->getRenderBucket();
@@ -670,8 +670,9 @@ void gpuPipeline::drawSingleView(EngineRenderView* rv, float time) {
         .time = time
     };
 
-    renderer->draw(bucket, rv, params);
+    gpuRT_Handle out = renderer->draw(bucket, rv, params);
     target->endFrame();
+    return std::move(out);
 }
 
 void gpuPipeline::draw(gpuRenderTarget* target, gpuRenderBucket* bucket, const DRAW_PARAMS& params) {

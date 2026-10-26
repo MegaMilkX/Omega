@@ -93,60 +93,54 @@ void gpuUtilCleanup() {
     glDeleteBuffers(1, &cube_map_cube_vbo);
 }
 
-void gpuBindSamplers(const gpuRenderTarget* target, gpuPassInstance* pass_inst, const ShaderSamplerSet* sampler_set) {
-    gpuPass* pass = pass_inst->pass;
-
+static GLenum samplerTargetFromType(SHADER_SAMPLER_TYPE type) {
+    switch (type) {
+    case SHADER_SAMPLER_TEXTURE2D:
+    case SHADER_SAMPLER_TEXTURE2D_REF:
+        return GL_TEXTURE_2D;
+    case SHADER_SAMPLER_TEXTURE2DARRAY:
+        return GL_TEXTURE_2D_ARRAY;
+    case SHADER_SAMPLER_CUBE_MAP:
+        return GL_TEXTURE_CUBE_MAP;
+    case SHADER_SAMPLER_TEXTURE_BUFFER:
+        return GL_TEXTURE_BUFFER;
+    default:
+        return 0;
+    }
+}
+void gpuBindSamplers(const gpuRenderTarget*, gpuPassInstance* pass_inst, const ShaderSamplerSet* sampler_set) {
     for (int j = 0; j < sampler_set->count(); ++j) {
         const auto& sampler = sampler_set->get(j);
         GLuint texture_id = 0;
-        switch (sampler.source) {
-        case SHADER_SAMPLER_SOURCE_GPU:
-            texture_id = sampler.texture_id;
-            break;
-        case SHADER_SAMPLER_SOURCE_CHANNEL_IDX: {
-            auto rt_ch = target->getChannelByPipeId(sampler.pipe_channel_index);
-            if (!rt_ch) {
-                assert(false);
-                continue;
-            }
-            
-            texture_id = rt_ch->textures[rt_ch->lwt]->tex->getId();
-            break;
-        }
-        default:
-            // Unsupported
-            assert(false);
-            continue;
-        }
-        GLenum target = 0;
-        switch (sampler.type) {
-        case SHADER_SAMPLER_TEXTURE2D:
-            target = GL_TEXTURE_2D;
-            break;
-        case SHADER_SAMPLER_TEXTURE2DARRAY:
-            target = GL_TEXTURE_2D_ARRAY;
-            break;
-        case SHADER_SAMPLER_TEXTURE2D_REF:
-            target = GL_TEXTURE_2D;
-            if(sampler.tex_ref.isReady()) {
-                texture_id = sampler.tex_ref->getId();
+        GLenum gl_target = 0;
+
+        if (sampler.source == SHADER_SAMPLER_SOURCE_CHANNEL_IDX) {
+            // Pass input: the texture supplied this run decides both id and target.
+            // sampler.type is not consulted here.
+            assert(sampler.pass_input_idx >= 0 &&
+                   (size_t)sampler.pass_input_idx < pass_inst->texture_input_scratch.size());
+            const auto& item = pass_inst->texture_input_scratch[sampler.pass_input_idx];
+            texture_id = item.tex_id;
+            gl_target  = item.target;
+        } else {
+            // Anything else: the declared type decides the target.
+            assert(sampler.source == SHADER_SAMPLER_SOURCE_GPU);
+            gl_target = samplerTargetFromType(sampler.type);
+            if (sampler.type == SHADER_SAMPLER_TEXTURE2D_REF) {
+                // Asset-backed texture: readiness can change as it streams in.
+                texture_id = sampler.tex_ref.isReady() ? sampler.tex_ref->getId() : 0;
             } else {
-                texture_id = 0;
+                texture_id = sampler.texture_id;
             }
-            break;
-        case SHADER_SAMPLER_CUBE_MAP:
-            target = GL_TEXTURE_CUBE_MAP;
-            break;
-        case SHADER_SAMPLER_TEXTURE_BUFFER:
-            target = GL_TEXTURE_BUFFER;
-            break;
-        default:
-            // Unsupported
-            assert(false);
+        }
+
+        if (!gl_target) {
+            assert(false && "unsupported sampler type, or pass input with no target");
             continue;
         }
+
         glActiveTexture(GL_TEXTURE0 + sampler.slot);
-        GL_CHECK(glBindTexture(target, texture_id));
+        GL_CHECK(glBindTexture(gl_target, texture_id));
     }
 }
 

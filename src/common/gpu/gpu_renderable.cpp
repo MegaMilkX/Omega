@@ -323,7 +323,7 @@ void gpuRenderable::compile() {
             sampler.source = SHADER_SAMPLER_SOURCE_CHANNEL_IDX;
             sampler.type = SHADER_SAMPLER_TEXTURE2D;
             sampler.slot = slot;
-            sampler.pipe_channel_index = gpuGetPipeline()->getChannelIndex(ch->pipeline_channel_name.c_str());
+            sampler.pass_input_idx = ch->input_idx;//gpuGetPipeline()->getChannelIndex(ch->pipeline_channel_name.c_str());
             rdr_pass->sampler_set.add(sampler);
         }
 

@@ -92,10 +92,12 @@ void gpuRenderSequence::run(gpuRenderBucket* bucket, gpuRenderTarget* target, co
         }
         if (fb_idx == -1) {
             for (int j = 0; j < pass_inst->framebuffers->size(); ++j) {
-                pass_inst->pass->onDraw(pass_inst, target, bucket, pass_inst->pass->getId(), j, params);
+                gpuFrameBuffer* fb = pass_inst->framebuffers->operator[](j).get();
+                pass_inst->pass->onDraw(pass_inst, target, bucket, fb, pass_inst->pass->getId(), params);
             }
         } else {
-            pass_inst->pass->onDraw(pass_inst, target, bucket, pass_inst->pass->getId(), fb_idx, params);
+            gpuFrameBuffer* fb = pass_inst->framebuffers->operator[](fb_idx).get();
+            pass_inst->pass->onDraw(pass_inst, target, bucket, fb, pass_inst->pass->getId(), params);
         }
         pass_inst->commit(target);
     }

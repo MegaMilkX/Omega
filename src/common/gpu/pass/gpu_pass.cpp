@@ -145,6 +145,31 @@ gpuShaderProgram* gpuPass::getProgram() {
     return default_program.get();
 }
 
+void gpuPass::bindFramebuffer(gpuPassInstance* inst, gpuRenderTarget* target, gpuFrameBuffer* fb, const DRAW_PARAMS& params) {
+    gpuFrameBufferBind(fb);
+
+    gfxm::ivec2 fbsz = fb->getSize();
+
+    auto tgt = target;
+    gfxm::ivec2 tgtsz(tgt->getWidth(), tgt->getHeight());
+
+    float vpfx = params.viewport_x / float(tgtsz.x);
+    float vpfy = params.viewport_y / float(tgtsz.y);
+    float vpfw = params.viewport_width / float(tgtsz.x);
+    float vpfh = params.viewport_height / float(tgtsz.y);
+
+    glViewport(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
+    glScissor(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
+
+    uint8_t color_mask = inst->pass->getColorMask();
+    glColorMask(
+        (color_mask & 0x1) ? GL_TRUE : GL_FALSE,
+        (color_mask & 0x2) ? GL_TRUE : GL_FALSE,
+        (color_mask & 0x4) ? GL_TRUE : GL_FALSE,
+        (color_mask & 0x8) ? GL_TRUE : GL_FALSE
+    );
+}
+
 void gpuPass::sortCommands(gpuRenderCmd* commands, size_t count, const DRAW_PARAMS& params) {
     switch (sort_mode) {
     case GPU_SORT_MODE::NONE:

@@ -126,6 +126,7 @@ static int channelCountFromFormat(GLint fmt) {
 }
 static GLenum componentTypeFromFormat(GLint fmt) {
     switch (fmt) {
+    case GL_DEPTH_COMPONENT32F:
     case GL_RGB16F:
     case GL_RGB32F:
     case GL_RGBA16F:
@@ -134,49 +135,7 @@ static GLenum componentTypeFromFormat(GLint fmt) {
     }
     return GL_UNSIGNED_BYTE;
 }
-/*
-static void initTargetTexture2d(
-    gpuTexture2d* tex,
-    gpuPipeline::RenderChannel& rtdesc,
-    int layer_idx, int width, int height
-) {
-    const int nchannels = channelCountFromFormat(rtdesc.format);
-    if (nchannels == 0) {
-        LOG_ERR("Render target format not supported!");
-        assert(false);
-        return;
-    }
-    const GLenum component_type = componentTypeFromFormat(rtdesc.format);
 
-    tex->changeFormat(rtdesc.format, width, height, nchannels, component_type);
-
-    tex->setWrapMode(rtdesc.wrap_mode);
-    tex->setBorderColor(rtdesc.border_color);
-
-    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
-    GL_CHECK(;);
-}
-static void initTargetArrayTexture2d(
-    gpuArrayTexture2d* tex,
-    gpuPipeline::RenderChannel& rtdesc,
-    int layer_idx, int width, int height
-) {
-    const int nchannels = channelCountFromFormat(rtdesc.format);
-    if (nchannels == 0) {
-        LOG_ERR("Render target format not supported!");
-        assert(false);
-        return;
-    }
-
-    tex->init(rtdesc.format, width, height, rtdesc.depth, nchannels);
-
-    tex->setWrapMode(rtdesc.wrap_mode);
-    tex->setBorderColor(rtdesc.border_color);
-
-    tex->_setDbgName(std::format("{}-{}", rtdesc.name, layer_idx));
-    GL_CHECK(;);
-}
-*/
 static gpuRT_Entry* createTexture(const gpuRT_Desc& desc, uint64_t uid) {
     auto* t = new gpuRT_Entry;
     t->uid = uid;
@@ -288,6 +247,8 @@ gpuRT_Handle gpuRT_Pool::acquire(const gpuRT_Desc& desc) {
         stats.pooled_count--;
         stats.pooled_bytes -= desc.estimateByteSize();
         stats.reused_total++;
+        tex->desc.dbg_name = desc.dbg_name;
+        tex->tex->_setDbgName(std::format("{}-{}", desc.dbg_name, tex->uid)); // TODO: profile
     } else {
         tex = createTexture(desc, next_uid++);
         storage.emplace(tex->uid, std::unique_ptr<gpuRT_Entry>(tex));
@@ -333,6 +294,8 @@ void gpuRT_Pool::trim(uint32_t max_idle_frames) {
             ++it;
         }
     }
+
+    fbo_pool.trim(max_idle_frames);
 }
 
 void gpuRT_Pool::releaseAllUnused() {

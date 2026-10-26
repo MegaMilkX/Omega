@@ -332,6 +332,19 @@ void gpuDrawToDefaultFrameBuffer(gpuRenderTarget* target, const gfxm::rect& rc_r
         rc_ratio
     );
 }
+void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio) {
+    if (!h) {
+        assert(false);
+        return;
+    }
+    
+    gpuDrawTextureToDefaultFrameBuffer(
+        h->tex.get(),
+        nullptr,
+        RT_OUTPUT_RGB,
+        rc_ratio
+    );
+}
 
 void gpuDrawTextureToFramebuffer(gpuTexture2d* texture, GLuint framebuffer, int* vp) {
     GLint internalFormat = texture->getInternalFormat();
