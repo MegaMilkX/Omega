@@ -98,28 +98,9 @@ gpuPipelineDefault::~gpuPipelineDefault() {
 void gpuPipelineDefault::init() {
     constexpr float inf = std::numeric_limits<float>::infinity();
 
-    addPass("Clear/Zero", new gpuClearPass(gfxm::vec4(0, 0, 0, 0)))
-        ->setColorTarget("Albedo", "Albedo")
-        ->setColorTarget("Final", "Final")
-        ->setColorTarget("Lightness", "Lightness")
-        ->setColorTarget("ObjectOutline", "ObjectOutline")
-        ->setColorTarget("VelocityMap", "VelocityMap");
-    addPass("Clear/Normal", new gpuClearPass(gfxm::vec4(0, 0, 0, 0)))
-        ->setColorTarget("Normal", "Normal");
-    addPass("Clear/Inf", new gpuClearPass(gfxm::vec4(inf, inf, inf, inf)))
-        ->setColorTarget("Position", "Position");
-    addPass("Clear/Depth", new gpuClearPass(gfxm::vec4(inf, inf, inf, inf)))
-        ->setDepthTarget("Depth");
-    addPass("Clear/DepthOverlay", new gpuClearPass(gfxm::vec4(0,0,0,0)))
-        ->setDepthTarget("DepthOverlay");
-    addPass("Clear/DepthLayer", new gpuClearPass(gfxm::vec4(inf, inf, inf, inf)))
-        ->setDepthTarget("DepthLayer");
-    addPass("Clear/Shadowmap", new gpuClearPass(gfxm::vec4(inf, inf, inf, inf)))
-        ->setDepthTarget("SM_Cascades");
-
     addPass("Default", new gpuDeferredGeometryPass)
         ->setDepthTarget("Depth");
-    addPass("PreDecalBlit", new gpuBlitPass("Normal", "Normal"));
+
     addPass("Decals_GBuffer", new gpuDeferredDecalPass)
         ->addColorSource("Normal", "Normal")
         ->addColorSource("Depth", "Depth");
@@ -172,7 +153,6 @@ void gpuPipelineDefault::init() {
 
     addPass("Skybox", new gpuSkyboxPass);
 
-    addPass("HL2/PreWaterBlit", new gpuBlitPass("Final", "FinalSmall"));
     addPass("HL2/Water", new gpuTranslucentPass)
         ->addColorSource("Depth", "Depth")
         ->addColorSource("Normal", "Normal")

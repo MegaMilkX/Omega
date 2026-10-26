@@ -151,6 +151,8 @@ PFNGLGETFRAGDATALOCATIONPROC glGetFragDataLocation;
 PFNGLFRAMEBUFFERTEXTURE2DPROC glFramebufferTexture2D;
 PFNGLFRAMEBUFFERTEXTURELAYERPROC glFramebufferTextureLayer;
 
+PFNGLBLITFRAMEBUFFERPROC glBlitFramebuffer;
+
 //========================
 // Uniform buffers
 //========================
@@ -375,6 +377,8 @@ void GLEXTLoadFunctions()
 
     GLPROCLOAD(PFNGLFRAMEBUFFERTEXTURE2DPROC, glFramebufferTexture2D);
     GLPROCLOAD(PFNGLFRAMEBUFFERTEXTURELAYERPROC, glFramebufferTextureLayer);
+
+    GLPROCLOAD(PFNGLBLITFRAMEBUFFERPROC, glBlitFramebuffer);
 
     GLPROCLOAD(PFNGLGETUNIFORMBLOCKINDEXPROC, glGetUniformBlockIndex);
     GLPROCLOAD(PFNGLGETUNIFORMINDICESPROC, glGetUniformIndices);

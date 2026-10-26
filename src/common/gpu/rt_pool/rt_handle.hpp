@@ -15,8 +15,11 @@ public:
     gpuRT_Handle(const gpuRT_Handle&) = delete;
     gpuRT_Handle(std::nullptr_t)
     : m_pool(nullptr), m_tex(nullptr) {}
-    gpuRT_Handle(gpuRT_Handle&& other) noexcept
-    : m_pool(other.m_pool), m_tex(other.m_tex) {
+    gpuRT_Handle(gpuRT_Handle&& other) noexcept {
+        if (this == &other) { return; }
+        reset();
+        m_pool = other.m_pool;
+        m_tex = other.m_tex;
         other.m_pool = nullptr;
         other.m_tex = nullptr;
     }
@@ -26,9 +29,7 @@ public:
 
     gpuRT_Handle& operator=(const gpuRT_Handle&) = delete;
     gpuRT_Handle& operator=(gpuRT_Handle&& other) noexcept {
-        if (this == &other) {
-            return *this;
-        }
+        if (this == &other) { return *this; }
         reset();
         m_pool = other.m_pool;
         m_tex = other.m_tex;

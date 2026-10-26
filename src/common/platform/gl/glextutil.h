@@ -176,6 +176,8 @@ extern PFNGLGETFRAGDATALOCATIONPROC glGetFragDataLocation;
 extern PFNGLFRAMEBUFFERTEXTURE2DPROC glFramebufferTexture2D;
 extern PFNGLFRAMEBUFFERTEXTURELAYERPROC glFramebufferTextureLayer;
 
+extern PFNGLBLITFRAMEBUFFERPROC glBlitFramebuffer;
+
 //========================
 // Uniform buffers
 //========================

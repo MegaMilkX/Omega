@@ -15,14 +15,12 @@ class gpuDefaultRenderer : public gpuRenderer {
 
 
     gpuPassInstance pass_default;
-    gpuPassInstance pass_pre_decal_blit;
     gpuPassInstance pass_decals_gbuffer;
 
     gpuPassInstance pass_ssao;
     gpuPassInstance pass_ssao_blur;
     gpuPassInstance pass_ssao_to_ormm;
 
-    gpuPassInstance pass_sm_clear;
     gpuPassInstance pass_shadowmap;
 
     gpuPassInstance pass_ibl;
@@ -31,7 +29,6 @@ class gpuDefaultRenderer : public gpuRenderer {
     gpuPassInstance pass_decals;
     gpuPassInstance pass_fog;
     gpuPassInstance pass_skybox;
-    gpuPassInstance pass_pre_water_blit;
     gpuPassInstance pass_water;
     gpuPassInstance pass_translucent;
     gpuPassInstance pass_error;
