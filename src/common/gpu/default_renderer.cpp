@@ -76,10 +76,41 @@ struct NamedChannel {
     std::string_view name;
     const gpuRT_Handle& handle;
 };
+inline GLenum textureTypeToGlTarget(gpuTextureType t) {
+    switch (t) {
+    case gpuTextureType::Tex2d: return GL_TEXTURE_2D;
+    case gpuTextureType::Array2d: return GL_TEXTURE_2D_ARRAY;
+    case gpuTextureType::Cube: return GL_TEXTURE_CUBE_MAP;
+    default:
+        assert(false);
+        return GL_TEXTURE_2D;
+    }
+}
+struct TextureView {
+    GLuint id = 0;
+    GLenum target = GL_TEXTURE_2D;
+    uint64_t uid = 0; // Only for pooled textures, 0 means not pooled
+    TextureView(const gpuRT_Handle& lease) {
+        if(!lease) return;
+        id = lease->tex->getId();
+        target = textureTypeToGlTarget(lease->tex->getType());
+        uid = lease.uid();
+    }
+    TextureView(const gpuTexture* tex) {
+        if(!tex) return;
+        id = tex->getId();
+        target = textureTypeToGlTarget(tex->getType());
+        uid = 0;
+    }
+};
+struct NamedTexture {
+    std::string_view name;
+    const TextureView& texture;
+};
 
 void linkSamplers(
     gpuPassInstance* inst,
-    std::initializer_list<NamedChannel> sources
+    std::initializer_list<NamedTexture> sources
 ) {
     auto& scratch = inst->texture_input_scratch;
     std::fill(scratch.begin(), scratch.end(), gpuPassInstance::SamplingData());
@@ -93,26 +124,10 @@ void linkSamplers(
         if (!ch_pass->reads) {
             continue;
         }
-        auto& h = it->handle;
-        if (!h) {
-            // TODO: Can put a debug texture here?
-            continue;
-        }
 
         auto& item = scratch[ch_pass->input_idx];
-
-        item.tex_id = h->tex->getId();
-        if (h->tex->getType() == gpuTextureType::Tex2d) {
-            item.target = GL_TEXTURE_2D;
-        } else if (h->tex->getType() == gpuTextureType::Array2d) {
-            item.target = GL_TEXTURE_2D_ARRAY;
-        } else if (h->tex->getType() == gpuTextureType::Cube) {
-            item.target == GL_TEXTURE_CUBE_MAP;
-        } else {
-            item.tex_id = 0;
-            item.target = GL_TEXTURE_2D;
-            assert(false);
-        }
+        item.tex_id = it->texture.id;
+        item.target = it->texture.target;
     }
 }
 
@@ -291,7 +306,7 @@ static void runPass(
     gpuRenderBucket* bucket,
     gpuRenderTarget* target,
     const DRAW_PARAMS& params,
-    std::initializer_list<NamedChannel> color_sources,
+    std::initializer_list<NamedTexture> color_sources,
     std::initializer_list<NamedChannel> color_targets,
     const gpuRT_Handle& depth_targets,
     int fb_idx = -1
@@ -332,6 +347,8 @@ static void runPass(
     if (pass_inst->pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
         return;
     }
+
+
 
     linkSamplers(pass_inst, color_sources);
     if (fb_idx == -1) {
