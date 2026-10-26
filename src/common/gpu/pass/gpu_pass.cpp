@@ -108,7 +108,7 @@ void gpuPassInstance::selectFramebuffers(gpuRenderTarget* tgt) {
     if (!set) {
         LOG_DBG(pass->getFullName() << ": new framebuffer set, key " << key);
         set.reset(new fb_set_t);
-        for (int k = 0; k < n_invocations; ++k) {
+        for (int k = 0; k < pass->invocationCount(); ++k) {
             set->push_back(buildFramebuffer(tgt, *this, key, k));
         }
     }

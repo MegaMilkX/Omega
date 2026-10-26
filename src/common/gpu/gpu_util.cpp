@@ -117,8 +117,8 @@ void gpuBindSamplers(const gpuRenderTarget*, gpuPassInstance* pass_inst, const S
         if (sampler.source == SHADER_SAMPLER_SOURCE_CHANNEL_IDX) {
             // Pass input: the texture supplied this run decides both id and target.
             // sampler.type is not consulted here.
-            assert(sampler.pass_input_idx >= 0 &&
-                   (size_t)sampler.pass_input_idx < pass_inst->texture_input_scratch.size());
+            //assert(sampler.pass_input_idx >= 0 &&
+            //       (size_t)sampler.pass_input_idx < pass_inst->texture_input_scratch.size());
             const auto& item = pass_inst->texture_input_scratch[sampler.pass_input_idx];
             texture_id = item.tex_id;
             gl_target  = item.target;

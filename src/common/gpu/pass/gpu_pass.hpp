@@ -51,8 +51,7 @@ struct gpuPassInstance {
     std::unordered_map<uint32_t, std::unique_ptr<fb_set_t>> fb_sets;
     fb_set_t* framebuffers = nullptr;   // framebuffers currently in use
                                         // selected by selectFramebuffers() before each pass draw
-    std::vector<SamplingData> texture_input_scratch; // Valid only during a pass' execution
-    int n_invocations = 0;
+    SamplingData* texture_input_scratch = nullptr; // Valid only during a pass' execution
 
     gpuPassInstance() = default;
     gpuPassInstance(const gpuPassInstance&) = delete;
@@ -386,8 +385,6 @@ public:
 inline gpuPassInstance::gpuPassInstance(gpuPass* pass)
     : pass(pass) {
     channels.resize(pass->channelCount());
-    texture_input_scratch.resize(pass->sourceCount());
-    n_invocations = pass->invocationCount();
 
     for (int j = 0; j < pass->channelCount(); ++j) {
         auto ch_desc = pass->getChannelDesc(j);

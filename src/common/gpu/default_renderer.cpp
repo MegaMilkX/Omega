@@ -110,9 +110,10 @@ struct NamedTexture {
 
 void linkSamplers(
     gpuPassInstance* inst,
-    std::initializer_list<NamedTexture> sources
+    std::initializer_list<NamedTexture> sources,
+    std::array<gpuPassInstance::SamplingData, 16>& textures
 ) {
-    auto& scratch = inst->texture_input_scratch;
+    auto& scratch = textures;
     std::fill(scratch.begin(), scratch.end(), gpuPassInstance::SamplingData());
     
     for (auto it = sources.begin(); it != sources.end(); ++it) {
@@ -129,6 +130,7 @@ void linkSamplers(
         item.tex_id = it->texture.id;
         item.target = it->texture.target;
     }
+    inst->texture_input_scratch = textures.data();
 }
 
 gpuFrameBuffer* acquireFbo(
@@ -348,11 +350,16 @@ static void runPass(
         return;
     }
 
+    // TODO: Should guarantee pass' inputs always take first N sampler slots,
+    // and bind input textures here.
+    // Issue is, renderable variants scramble locations,
+    // but forcing them means keying by locations in some way,
+    // so pass base sets must become core in some way, so they imply the locations automatically
+    std::array<gpuPassInstance::SamplingData, 16> input_textures;
+    linkSamplers(pass_inst, color_sources, input_textures);
 
-
-    linkSamplers(pass_inst, color_sources);
     if (fb_idx == -1) {
-        for (int j = 0; j < pass_inst->n_invocations; ++j) {
+        for (int j = 0; j < pass_inst->pass->invocationCount(); ++j) {
             gpuFrameBuffer* fbo2 = acquireFbo(target, pass_inst, j, color_targets, depth_targets);
             pass_inst->pass->onDraw(pass_inst, target, bucket, fbo2, pass_inst->pass->getId(), params);
         }
