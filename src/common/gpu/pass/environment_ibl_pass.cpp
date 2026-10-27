@@ -31,9 +31,9 @@ EnvironmentIBLPass::EnvironmentIBLPass() {
     //glGenBuffers(1, &ub_common);
 }
 
-void EnvironmentIBLPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+void EnvironmentIBLPass::onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb, params);
+    bindFramebuffer(target, fb, params);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     glEnable(GL_BLEND);
@@ -44,7 +44,7 @@ void EnvironmentIBLPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, 
     glDepthMask(GL_TRUE);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 
-    bindDefaultSamplerSet(target, inst);
+    bindDefaultSamplerSet(target);
 
     /*
     UniformBufferCommon ub_common_data;

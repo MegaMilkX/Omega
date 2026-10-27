@@ -13,9 +13,9 @@ public:
     gpuDirectLightTest() {
         addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/direct_light"));
     }
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
         gpuDbgScopedGroup dbg_grp(getFullName());
-        bindFramebuffer(inst, target, fb, params);
+        bindFramebuffer(target, fb, params);
         glEnable(GL_CULL_FACE);
         glCullFace(GL_BACK);
         glEnable(GL_BLEND);
@@ -32,7 +32,7 @@ public:
         // ???
         //glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        bindDefaultSamplerSet(target, inst);
+        bindDefaultSamplerSet(target);
 
         bindDefaultProgram();
         int vp_x = params.viewport_x;
@@ -100,7 +100,7 @@ public:
     void onCompiled(gpuPipeline* pipeline) override {
         //shadow_cube_pass = pipeline->findPass("ShadowCubeMap");
     }
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
         gpuDbgScopedGroup dbg_grp(getFullName());
         /*
         for (auto& l : bucket->lights_direct) {

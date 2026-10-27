@@ -107,6 +107,17 @@ int platformInit(bool show_window, bool tooling_gui_enabled) {
     wglMakeCurrent(hdc_tmp, gl_context_tmp);
 
     WGLEXTLoadFunctions();
+    
+    bool ext_no_error = false;
+    bool ext_swap_control_tear = false;
+    const char* exts = wglGetExtensionsStringARB(hdc_tmp);
+    LOG("GL Extensions:\n" << exts);
+    if (exts && strstr(exts, "WGL_ARB_create_context_no_error")) {
+        ext_no_error = true;
+    }
+    if (exts && strstr(exts, "WGL_EXT_swap_control_tear")) {
+        ext_swap_control_tear = true;
+    }
 
     // Proper context creation
     WNDCLASSEXA wc = { 0 };
@@ -146,12 +157,12 @@ int platformInit(bool show_window, bool tooling_gui_enabled) {
         WGL_DOUBLE_BUFFER_ARB, GL_TRUE,
         WGL_PIXEL_TYPE_ARB, WGL_TYPE_RGBA_ARB,
         WGL_ACCELERATION_ARB, WGL_FULL_ACCELERATION_ARB,
-        WGL_COLOR_BITS_ARB, 32,
+        WGL_COLOR_BITS_ARB, 24,
         WGL_ALPHA_BITS_ARB, 8,
         WGL_DEPTH_BITS_ARB, 24,
         WGL_STENCIL_BITS_ARB, 8,
-        WGL_SAMPLE_BUFFERS_ARB, GL_TRUE,
-        WGL_SAMPLES_ARB, 4,
+        //WGL_SAMPLE_BUFFERS_ARB, GL_TRUE,  // MSAA
+        //WGL_SAMPLES_ARB, 4,               // MSAA
         0
     };
     UINT num_formats = 0;
@@ -166,6 +177,9 @@ int platformInit(bool show_window, bool tooling_gui_enabled) {
         WGL_CONTEXT_MAJOR_VERSION_ARB, 4,
         WGL_CONTEXT_MINOR_VERSION_ARB, 6,
         WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
+#ifdef false // Keeping this here for possible future use
+        WGL_CONTEXT_OPENGL_NO_ERROR_ARB, GL_TRUE,
+#endif
         0
     };
     s_gl_context = wglCreateContextAttribsARB(hdc, 0, contextAttribs);
@@ -194,10 +208,10 @@ int platformInit(bool show_window, bool tooling_gui_enabled) {
     LOG("GL_MAX_COLOR_ATTACHMENTS: " << maxColorAttachments);
     LOG("GL_MAX_DRAW_BUFFERS: " << maxDrawBuffers);
 
-#ifdef _DEBUG
+//#ifdef _DEBUG
     glEnable(GL_DEBUG_OUTPUT);
     glDebugMessageCallback(&glDbgCallback, 0);
-#endif
+//#endif
 
     // let the gpu rest
     wglSwapIntervalEXT(1);

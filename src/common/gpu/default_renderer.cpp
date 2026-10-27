@@ -109,16 +109,16 @@ struct NamedTexture {
 };
 
 void linkSamplers(
-    gpuPassInstance* inst,
+    gpuPass* pass,
     std::initializer_list<NamedTexture> sources,
-    std::array<gpuPassInstance::SamplingData, 16>& textures
+    std::array<gpuPass::SamplingData, 16>& textures
 ) {
     auto& scratch = textures;
-    std::fill(scratch.begin(), scratch.end(), gpuPassInstance::SamplingData());
+    std::fill(scratch.begin(), scratch.end(), gpuPass::SamplingData());
     
     for (auto it = sources.begin(); it != sources.end(); ++it) {
         auto& name = it->name;
-        auto ch_pass = inst->pass->getChannelDesc(name);
+        auto ch_pass = pass->getChannelDesc(name);
         if (!ch_pass) {
             continue;
         }
@@ -130,12 +130,12 @@ void linkSamplers(
         item.tex_id = it->texture.id;
         item.target = it->texture.target;
     }
-    inst->texture_input_scratch = textures.data();
+    pass->texture_input_scratch = textures.data();
 }
 
 gpuFrameBuffer* acquireFbo(
     gpuRenderTarget* rt,
-    gpuPassInstance* inst,
+    gpuPass* pass,
     int k,
     std::initializer_list<NamedChannel> color_targets,
     const gpuRT_Handle& depth_target = gpuRT_Handle()
@@ -147,7 +147,7 @@ gpuFrameBuffer* acquireFbo(
     for (auto& t : color_targets) {
         auto& name = t.name;
         auto& hdl = t.handle;
-        auto ch_pass = inst->pass->getChannelDesc(name);
+        auto ch_pass = pass->getChannelDesc(name);
         if (!ch_pass) {
             continue;
         }
@@ -165,7 +165,7 @@ gpuFrameBuffer* acquireFbo(
         attach.layer = k;
     }
 
-    if (inst->pass->hasDepthTarget()) {
+    if (pass->hasDepthTarget()) {
         gpuFBO_AttachmentRef& attach = fbo_desc.depth;
         attach.tex_entry = depth_target.get();
         attach.level = 0; // Unused for now: mip level
@@ -178,29 +178,6 @@ gpuFrameBuffer* acquireFbo(
 void gpuDefaultRenderer::initView(EngineRenderView* rv) {
     rv->render_target.reset(new gpuRenderTarget(800, 600));
     gpuGetPipeline()->initRenderTarget(rv->render_target.get());
-
-    makePass(pass_default,          rv, "Default");
-    makePass(pass_decals_gbuffer,   rv, "Decals_GBuffer");
-
-    makePass(pass_ssao,             rv, "SSAO/AO");
-    makePass(pass_ssao_blur,        rv, "SSAO/Blur");
-    makePass(pass_ssao_to_ormm,     rv, "SSAO/Blit");
-
-    makePass(pass_shadowmap,        rv, "Shadowmap");
-
-    makePass(pass_ibl,              rv, "EnvironmentIBL");
-    makePass(pass_sm_test,          rv, "ShadowmapTest");
-    makePass(pass_pbr_compose,      rv, "PBRCompose");
-    makePass(pass_decals,           rv, "Decals");
-    makePass(pass_fog,              rv, "Fog");
-    makePass(pass_skybox,           rv, "Skybox");
-    makePass(pass_water,            rv, "HL2/Water");
-    makePass(pass_translucent,      rv, "HL2/Translucent");
-    makePass(pass_error,            rv, "Error");
-    makePass(pass_wireframe,        rv, "Wireframe");
-    makePass(pass_vfx,              rv, "VFX");
-
-    makePass(pass_gamma_tone,       rv, "Posteffects/GammaTonemap");
 }
 
 static void setAttachment(gpuFBO_AttachmentRef& a, const gpuRT_Handle& h, int layer) {
@@ -304,18 +281,16 @@ static void blit(
 }
 
 static void runPass(
-    gpuPassInstance* pass_inst,
+    gpuPass* pass,
     gpuRenderBucket* bucket,
     gpuRenderTarget* target,
     const DRAW_PARAMS& params,
     std::initializer_list<NamedTexture> color_sources,
     std::initializer_list<NamedChannel> color_targets,
     const gpuRT_Handle& depth_targets,
-    int fb_idx = -1
+    int array_layer = -1
 ) {
-    gpuDbgScopedGroup dbg_grp(pass_inst->pass->getFullName());
-
-    //_updateFramebufferSizes();
+    gpuDbgScopedGroup dbg_grp(pass->getFullName());
 
     const gfxm::mat4& view = params.view;
     const gfxm::mat4& projection = params.projection;
@@ -346,7 +321,7 @@ static void runPass(
 
     gpuGetPipeline()->bindUniformBuffers();
     gpuGetPipeline()->bindParamBlocks();
-    if (pass_inst->pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
+    if (pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
         return;
     }
 
@@ -355,18 +330,25 @@ static void runPass(
     // Issue is, renderable variants scramble locations,
     // but forcing them means keying by locations in some way,
     // so pass base sets must become core in some way, so they imply the locations automatically
-    std::array<gpuPassInstance::SamplingData, 16> input_textures;
-    linkSamplers(pass_inst, color_sources, input_textures);
+    std::array<gpuPass::SamplingData, 16> input_textures;
+    linkSamplers(pass, color_sources, input_textures);
 
-    if (fb_idx == -1) {
-        for (int j = 0; j < pass_inst->pass->invocationCount(); ++j) {
-            gpuFrameBuffer* fbo2 = acquireFbo(target, pass_inst, j, color_targets, depth_targets);
-            pass_inst->pass->onDraw(pass_inst, target, bucket, fbo2, pass_inst->pass->getId(), params);
-        }
-    } else {
-        gpuFrameBuffer* fbo2 = acquireFbo(target, pass_inst, fb_idx, color_targets, depth_targets);
-        pass_inst->pass->onDraw(pass_inst, target, bucket, fbo2, pass_inst->pass->getId(), params);
-    }
+    gpuFrameBuffer* fbo2 = acquireFbo(target, pass, array_layer, color_targets, depth_targets);
+    pass->onDraw(target, bucket, fbo2, pass->getId(), params);
+}
+static void runPass(
+    const char* name,
+    gpuRenderBucket* bucket,
+    gpuRenderTarget* target,
+    const DRAW_PARAMS& params,
+    std::initializer_list<NamedTexture> color_sources,
+    std::initializer_list<NamedChannel> color_targets,
+    const gpuRT_Handle& depth_target,
+    int array_layer = -1
+) {
+    auto pass = gpuGetPipeline()->getPass(name);
+    if(!pass) return;
+    runPass(pass, bucket, target, params, color_sources, color_targets, depth_target, array_layer);
 }
 
 gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRAW_PARAMS& params) {
@@ -381,6 +363,8 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     const int vp_width = params.viewport_width;
     const int vp_height = params.viewport_height;
 
+    const GLenum FMT_FINAL = GL_RGB32F;
+
     auto tex_albedo     = rt_pool->acquire("Albedo", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
     auto tex_pos        = rt_pool->acquire("Position", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB32F);
     auto tex_normal     = rt_pool->acquire("Normal", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA);
@@ -388,7 +372,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     auto tex_light      = rt_pool->acquire("Lightness", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
     auto tex_velocity   = rt_pool->acquire("VelocityMap", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
     auto tex_depth      = rt_pool->acquire("Depth", gpuTextureType::Tex2d, vp_width, vp_height, GL_DEPTH_COMPONENT32F);
-    auto tex_final      = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA16F);
+    auto tex_final      = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, FMT_FINAL);
     
     clearPass(
         tgt,
@@ -401,7 +385,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
 
     runPass(
-        &pass_default, bucket, tgt, params,
+        "Default", bucket, tgt, params,
         {},
         { 
             { "Albedo",         tex_albedo },
@@ -418,7 +402,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         blit(tgt, &tex_normal, &tex_normal2, GL_NEAREST);
 
         runPass(
-            &pass_decals_gbuffer, bucket, tgt, params,
+            "Decals_GBuffer", bucket, tgt, params,
             {
                 { "Normal", tex_normal2 },
                 { "Depth", tex_depth }
@@ -436,7 +420,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
 
     {
         auto lssao = rt_pool->acquire("SSAO", gpuTextureType::Tex2d, 1024, 1024, GL_RED);
-        runPass(&pass_ssao, bucket, tgt, params,
+        runPass("SSAO/AO", bucket, tgt, params,
             {
                 { "Normal", tex_normal },
                 { "Position", tex_pos }
@@ -446,16 +430,16 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
             }, nullptr
         );
         auto lssao_blurred = rt_pool->acquire("SSAO_Blurred", gpuTextureType::Tex2d, 1024, 1024, GL_RED);
-        runPass(&pass_ssao_blur, bucket, tgt, params,
+        runPass("SSAO/Blur", bucket, tgt, params,
             { { "SSAO", lssao } }, { { "SSAO", lssao_blurred } }, nullptr
         );
-        runPass(&pass_ssao_to_ormm, bucket, tgt, params,
+        runPass("SSAO/Blit", bucket, tgt, params,
             { { "SSAO", lssao_blurred } }, { { "ORMM", tex_ormm } }, nullptr
         );
     }
 
     runPass(
-        &pass_ibl, bucket, tgt, params,
+        "EnvironmentIBL", bucket, tgt, params,
         {
             { "Albedo",     tex_albedo },
             { "Position",   tex_pos },
@@ -565,7 +549,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         
         clearPass(tgt, {}, &h_cascades, gfxm::vec4(0, 0, 0, 0), 1.f, icascade);
         runPass(
-            &pass_shadowmap, bucket, tgt, params2,
+            "Shadowmap", bucket, tgt, params2,
             {}, {}, h_cascades, icascade
         );
 
@@ -574,7 +558,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
 
     gpuGetPipeline()->setLightDir(-ldir);
     runPass(
-        &pass_sm_test, bucket, tgt, params,
+        "ShadowmapTest", bucket, tgt, params,
         {
             { "SM_Cascades", h_cascades },
             { "Position", tex_pos },
@@ -586,7 +570,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
     
     runPass(
-        &pass_pbr_compose, bucket, tgt, params,
+        "PBRCompose", bucket, tgt, params,
         {
             { "Albedo",     tex_albedo },
             { "Lightness",  tex_light },
@@ -598,7 +582,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
 
     runPass(
-        &pass_decals, bucket, tgt, params,
+        "Decals", bucket, tgt, params,
         {
             { "Depth", tex_depth },
             { "Normal", tex_normal }
@@ -609,7 +593,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
 
     runPass(
-        &pass_fog, bucket, tgt, params,
+        "Fog", bucket, tgt, params,
         {
             { "Depth", tex_depth }
         },
@@ -619,7 +603,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
 
     runPass(
-        &pass_skybox, bucket, tgt, params,
+        "Skybox", bucket, tgt, params,
         {},
         { 
             { "Final", tex_final }
@@ -630,7 +614,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         auto lfinal_small = rt_pool->acquire("FinalSmall", gpuTextureType::Tex2d, 512, 512, GL_RGB16F);
         blit(tgt, &tex_final, &lfinal_small, GL_LINEAR);
 
-        runPass(&pass_water, bucket, tgt, params,
+        runPass("HL2/Water", bucket, tgt, params,
             {
                 { "Depth", tex_depth },
                 { "Normal", tex_normal },
@@ -643,30 +627,30 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     }
 
     runPass(
-        &pass_translucent, bucket, tgt, params,
+        "HL2/Translucent", bucket, tgt, params,
         {}, { { "Final", tex_final } }, tex_depth
     );
 
     {
-        auto tex_final2 = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA16F);
+        auto tex_final2 = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, FMT_FINAL);
         runPass(
-            &pass_gamma_tone, bucket, tgt, params,
+            "Posteffects/GammaTonemap", bucket, tgt, params,
             { { "Final", tex_final } }, { { "Final", tex_final2 } }, nullptr
         );
         tex_final = std::move(tex_final2);
     }
 
     runPass(
-        &pass_error, bucket, tgt, params,
+        "Error", bucket, tgt, params,
         {}, { { "Final", tex_final } }, nullptr
     );
     runPass(
-        &pass_wireframe, bucket, tgt, params,
+        "Wireframe", bucket, tgt, params,
         {}, { { "Final", tex_final } }, tex_depth
     );
 
     runPass(
-        &pass_vfx, bucket, tgt, params,
+        "VFX", bucket, tgt, params,
         { { "Depth", tex_depth } }, { { "Final", tex_final } }, nullptr
     );
 

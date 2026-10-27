@@ -33,25 +33,7 @@ public:
 };
 
 struct gpuPassInstance {
-    struct SamplingData {
-        GLuint tex_id = 0;
-        GLenum target = GL_TEXTURE_2D;
-    };
-
-    using fb_set_t = std::vector<std::unique_ptr<gpuFrameBuffer>>;
     gpuPass* pass = nullptr;
-
-    struct ChannelDesc {
-        std::string name;
-        int16_t render_target_channel_idx = -1;
-    };
-    std::vector<ChannelDesc> channels;
-    std::string depth_layer_name;
-    int depth_target_idx = -1;
-    std::unordered_map<uint32_t, std::unique_ptr<fb_set_t>> fb_sets;
-    fb_set_t* framebuffers = nullptr;   // framebuffers currently in use
-                                        // selected by selectFramebuffers() before each pass draw
-    SamplingData* texture_input_scratch = nullptr; // Valid only during a pass' execution
 
     gpuPassInstance() = default;
     gpuPassInstance(const gpuPassInstance&) = delete;
@@ -60,14 +42,6 @@ struct gpuPassInstance {
     gpuPassInstance& operator=(gpuPassInstance&&) noexcept = default;
 
     gpuPassInstance(gpuPass* pass);
-
-    void selectFramebuffers(gpuRenderTarget* tgt);
-    void commit(gpuRenderTarget* tgt);
-
-    gpuFrameBuffer* getCurrentFramebuffer(int i) {
-        if(!framebuffers) return nullptr;
-        return (*framebuffers)[i].get();
-    }
 };
 
 class gpuPass {
@@ -93,6 +67,10 @@ public:
         GLuint texture;
         ResourceRef<gpuTexture2d> tex_ref;
         SHADER_SAMPLER_TYPE type;
+    };
+    struct SamplingData {
+        GLuint tex_id = 0;
+        GLenum target = GL_TEXTURE_2D;
     };
 
 private:
@@ -147,14 +125,8 @@ protected:
         );
     }
 
-    void bindFramebuffer(gpuPassInstance* inst, gpuRenderTarget* target, gpuFrameBuffer* fb, const DRAW_PARAMS& params);
-    void bindDrawBuffers(gpuPassInstance* inst, int fb_idx) {
-        if (inst->framebuffers) {
-            assert(false);
-            return;
-        }
-        auto fb = inst->getCurrentFramebuffer(fb_idx);
-
+    void bindFramebuffer(gpuRenderTarget* target, gpuFrameBuffer* fb, const DRAW_PARAMS& params);
+    void bindDrawBuffers(gpuFrameBuffer* fb) {
         assert(fb->colorTargetCount() <= GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS);
 
         GLenum draw_buffers[GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS];
@@ -166,8 +138,8 @@ protected:
             draw_buffers
         );
     }
-    void bindDefaultSamplerSet(const gpuRenderTarget* tgt, gpuPassInstance* inst) {
-        gpuBindSamplers(tgt, inst, &sampler_set);
+    void bindDefaultSamplerSet(const gpuRenderTarget* tgt) {
+        gpuBindSamplers(tgt, this, &sampler_set);
     }
     void bindDefaultProgram() {
         glDrawBuffers(GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS, default_draw_buffers);
@@ -177,6 +149,8 @@ protected:
     gpuShaderProgram* getDefaultProgram() { return default_program.get(); }
 
 public:
+    SamplingData* texture_input_scratch = nullptr; // Valid only during pass execution
+
     gpuPass(pass_flags_t flags = PASS_FLAG_NONE)
         : flags(flags) {}
     virtual ~gpuPass() {}
@@ -379,18 +353,8 @@ public:
     void sortCommands(gpuRenderCmd* commands, size_t count, const DRAW_PARAMS& params);
 
     virtual void onCompiled(gpuPipeline* pipeline) {}
-    virtual void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {}
+    virtual void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {}
 };
 
 inline gpuPassInstance::gpuPassInstance(gpuPass* pass)
-    : pass(pass) {
-    channels.resize(pass->channelCount());
-
-    for (int j = 0; j < pass->channelCount(); ++j) {
-        auto ch_desc = pass->getChannelDesc(j);
-        channels[j].name = ch_desc->pipeline_channel_name;
-    }
-    if (pass->hasDepthTarget()) {
-        depth_layer_name = pass->getDepthTarget()->global_name;
-    }
-}
+    : pass(pass) {}

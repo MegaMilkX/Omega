@@ -53,7 +53,7 @@ void gpuDeferredLightPass::gpuDrawShadowCubeMap(gpuPassInstance* inst, gpuRender
         for (int i = 0; i < commands.size(); ++i) { // all commands of the same technique
             auto& cmd = commands[i];
             if (last_sampler_set_id != cmd.sampler_set_id) {
-                gpuBindSamplers(target, inst, &cmd.rdr_pass->sampler_set);
+                gpuBindSamplers(target, this, &cmd.rdr_pass->sampler_set);
                 last_sampler_set_id = cmd.sampler_set_id;
             }
             if (last_prog_id != cmd.program_id) {

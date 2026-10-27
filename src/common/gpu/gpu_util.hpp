@@ -10,7 +10,7 @@ void gpuUtilCleanup();
 class gpuRenderTarget;
 class gpuPass;
 struct gpuPassInstance;
-void gpuBindSamplers(const gpuRenderTarget*, gpuPassInstance*, const ShaderSamplerSet*);
+void gpuBindSamplers(const gpuRenderTarget*, gpuPass*, const ShaderSamplerSet*);
 
 void gpuMakeDrawBuffersArray(gpuPass* pip_pass, GLuint programid, GLenum* draw_buffers, int max_count);
 

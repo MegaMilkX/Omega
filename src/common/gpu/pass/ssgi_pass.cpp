@@ -14,9 +14,9 @@ gpuSSGIPass::gpuSSGIPass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi"));
 }
 
-void gpuSSGIPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+void gpuSSGIPass::onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb, params);
+    bindFramebuffer(target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);
@@ -26,7 +26,7 @@ void gpuSSGIPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRend
     glEnable(GL_BLEND);
     gpuSetBlending(blend_mode);
 
-    bindDefaultSamplerSet(target, inst);
+    bindDefaultSamplerSet(target);
 
     bindDefaultProgram();
     gpuDrawFullscreenTriangle();
@@ -49,9 +49,9 @@ gpuSSGIDenoisePass::gpuSSGIDenoisePass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi_denoise"));
 }
 
-void gpuSSGIDenoisePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+void gpuSSGIDenoisePass::onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb, params);
+    bindFramebuffer(target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);
@@ -61,7 +61,7 @@ void gpuSSGIDenoisePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, 
     glEnable(GL_BLEND);
     gpuSetBlending(blend_mode);
 
-    bindDefaultSamplerSet(target, inst);
+    bindDefaultSamplerSet(target);
 
     bindDefaultProgram();
     gpuDrawFullscreenTriangle();
@@ -82,9 +82,9 @@ gpuSSGIComposePass::gpuSSGIComposePass() {
     addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/ssgi_compose"));
 }
 
-void gpuSSGIComposePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+void gpuSSGIComposePass::onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
-    bindFramebuffer(inst, target, fb, params);
+    bindFramebuffer(target, fb, params);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_STENCIL_TEST);
@@ -94,7 +94,7 @@ void gpuSSGIComposePass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, 
     glEnable(GL_BLEND);
     gpuSetBlending(blend_mode);
 
-    bindDefaultSamplerSet(target, inst);
+    bindDefaultSamplerSet(target);
 
     bindDefaultProgram();
     gpuDrawFullscreenTriangle();

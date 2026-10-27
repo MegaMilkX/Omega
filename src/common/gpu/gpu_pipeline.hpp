@@ -53,6 +53,7 @@ private:
     // New stuff
     gpuPipelineBranch pipeline_root;
     std::vector<gpuPass*> linear_passes;
+    std::unordered_map<std::string, gpuPass*> pass_map;
 
     bool is_pipeline_dirty = true;
     int dbg_param_block_upload_count = 0;
@@ -110,8 +111,6 @@ public:
     bool validateProgram(gpuShaderProgram* prog);
 
     void initRenderTarget(gpuRenderTarget* rt);
-    void initRenderTargetMap(gpuRenderTarget* rt, gpuRenderSequence* seq);
-    void initPassInstance(gpuRenderTarget* rt, gpuPassInstance* pass_inst);
     
     virtual EngineRenderView* createView(RendererType rtype, const gfxm::rect& rc = gfxm::rect(0, 0, 1, 1));
     virtual EngineRenderView* createOffscreenView(RendererType rtype, int w, int h);
@@ -138,6 +137,7 @@ public:
    
     gpuUniformBufferDesc* getUniformBuffer(int i);
     gpuPass* getPass(pipe_pass_id_t i);
+    gpuPass* getPass(const char* path); // by full name
 
     const gpuPass* findPass(const char* path) const;
     gpuPipelineNode* findNode(const char* path);

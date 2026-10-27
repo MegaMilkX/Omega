@@ -4,7 +4,7 @@ gpuGeometryPass::gpuGeometryPass() {
 
 }
 
-void gpuGeometryPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
+void gpuGeometryPass::onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) {
     gpuDbgScopedGroup dbg_grp(getFullName());
     auto& commands = bucket->getPassCommands(pass_id);
     if (commands.empty()) {
@@ -20,7 +20,7 @@ void gpuGeometryPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpu
     glDepthMask(GL_TRUE);
     glDepthFunc(GL_LEQUAL);
 
-    bindFramebuffer(inst, target, fb, params);
+    bindFramebuffer(target, fb, params);
 
     uint32_t last_prog_id = -1;
     uint32_t last_state_id = -1;
@@ -33,7 +33,7 @@ void gpuGeometryPass::onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpu
         }
 
         if (last_sampler_set_id != cmd.sampler_set_id) {
-            gpuBindSamplers(target, inst, &cmd.rdr_pass->sampler_set);
+            gpuBindSamplers(target, this, &cmd.rdr_pass->sampler_set);
             last_sampler_set_id = cmd.sampler_set_id;
         }
         if (last_prog_id != cmd.program_id) {

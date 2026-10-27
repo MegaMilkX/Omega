@@ -108,7 +108,7 @@ static GLenum samplerTargetFromType(SHADER_SAMPLER_TYPE type) {
         return 0;
     }
 }
-void gpuBindSamplers(const gpuRenderTarget*, gpuPassInstance* pass_inst, const ShaderSamplerSet* sampler_set) {
+void gpuBindSamplers(const gpuRenderTarget*, gpuPass* pass, const ShaderSamplerSet* sampler_set) {
     for (int j = 0; j < sampler_set->count(); ++j) {
         const auto& sampler = sampler_set->get(j);
         GLuint texture_id = 0;
@@ -119,7 +119,7 @@ void gpuBindSamplers(const gpuRenderTarget*, gpuPassInstance* pass_inst, const S
             // sampler.type is not consulted here.
             //assert(sampler.pass_input_idx >= 0 &&
             //       (size_t)sampler.pass_input_idx < pass_inst->texture_input_scratch.size());
-            const auto& item = pass_inst->texture_input_scratch[sampler.pass_input_idx];
+            const auto& item = pass->texture_input_scratch[sampler.pass_input_idx];
             texture_id = item.tex_id;
             gl_target  = item.target;
         } else {

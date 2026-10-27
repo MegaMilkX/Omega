@@ -12,9 +12,9 @@ public:
     , color(color)
     {}
 
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
         gpuDbgScopedGroup dbg_grp(getFullName());
-        bindFramebuffer(inst, target, fb, params);
+        bindFramebuffer(target, fb, params);
         //bindDrawBuffers(inst, target_map);
 
         

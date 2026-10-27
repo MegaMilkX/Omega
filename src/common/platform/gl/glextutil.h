@@ -20,6 +20,10 @@
 #include "glext.h"
 #include "wglext.h"
 
+#ifndef WGL_CONTEXT_OPENGL_NO_ERROR_ARB
+#define WGL_CONTEXT_OPENGL_NO_ERROR_ARB 0x31B3
+#endif
+
 //#define GLPROCLOAD(type, name)  name = (type)wglGetProcAddress(#name)
 #define GLPROCLOAD(type, name)  name = (type)GLEXTLoadFunction(#name)
 #define GLPROCLOAD2(type, dllname, name) name = (type)GLEXTLoadFunction(#dllname)
@@ -29,6 +33,7 @@ void* GLEXTLoadFunction(const char* name);
 extern PFNWGLCHOOSEPIXELFORMATARBPROC wglChoosePixelFormatARB;
 extern PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB;
 extern PFNWGLSWAPINTERVALEXTPROC wglSwapIntervalEXT;
+extern PFNWGLGETEXTENSIONSSTRINGARBPROC wglGetExtensionsStringARB;
 
 extern PFNGLCLEARDEPTHFPROC glClearDepthf;
 

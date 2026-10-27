@@ -15,10 +15,10 @@ public:
         addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/blit"));
     }
 
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
         gpuDbgScopedGroup dbg_grp(getFullName());
         
-        bindFramebuffer(inst, target, fb, params);
+        bindFramebuffer(target, fb, params);
 
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_STENCIL_TEST);
@@ -31,7 +31,7 @@ public:
         //glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         //glBlendEquation(GL_FUNC_ADD);
         
-        bindDefaultSamplerSet(target, inst);
+        bindDefaultSamplerSet(target);
 
         bindDefaultProgram();
         gpuDrawFullscreenTriangle();
@@ -50,9 +50,9 @@ public:
         addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/merge_depth"));
     }
 
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
         gpuDbgScopedGroup dbg_grp(getFullName());
-        bindFramebuffer(inst, target, fb, params);
+        bindFramebuffer(target, fb, params);
 
         glDepthMask(GL_TRUE);
         glEnable(GL_DEPTH_TEST);
@@ -65,7 +65,7 @@ public:
         //glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         //glBlendEquation(GL_FUNC_ADD);
 
-        bindDefaultSamplerSet(target, inst);
+        bindDefaultSamplerSet(target);
 
         bindDefaultProgram();
         gpuDrawFullscreenTriangle();

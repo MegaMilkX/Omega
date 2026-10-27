@@ -75,8 +75,8 @@ public:
         addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/modular/geo.main.vert"));
         addBaseShaderSet(loadResource<gpuShaderSet>("core/shaders/modular/shadow.frag"));
     }
-    void onDraw(gpuPassInstance* inst, gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
-        gpuGeometryPass::onDraw(inst, target, bucket, fb, pass_id, params);
+    void onDraw(gpuRenderTarget* target, gpuRenderBucket* bucket, gpuFrameBuffer* fb, pipe_pass_id_t pass_id, const DRAW_PARAMS& params) override {
+        gpuGeometryPass::onDraw(target, bucket, fb, pass_id, params);
     }
 };
 
