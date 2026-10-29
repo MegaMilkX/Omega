@@ -2,6 +2,45 @@
 #include "gpu/gpu.hpp"
 #include "gpu/skinning/skinning_compute.hpp"
 
+#include "gpu/shader_set.hpp"
+#include "gpu/program_lib.hpp"
+
+
+bool makeFullscreenEffect(Effect& out, const char* path) {
+    auto shaders = loadResource<gpuShaderSet>(path);
+    if (!shaders) {
+        return false;
+    }
+
+    PassShaderKey key;
+
+    std::vector<const gpuCompiledShader*> compiled;
+    auto set = shaders.get();
+
+    auto compiled_set = gpuCompilePassShaderSet(set, key);
+    if (!compiled_set) {
+        LOG_ERR("Failed to compile shader set '" << path << "'");
+        assert(false);
+        return false;
+    }
+    for (int k = 0; k < compiled_set->shaders.size(); ++k) {
+        compiled.push_back(compiled_set->shaders[k].get());
+    }
+
+    out.program = gpuGetProgram(compiled.data(), compiled.size());
+    for (int i = 0; i < out.program->getSamplerCount(); ++i) {
+        auto name = out.program->getSamplerName(i);
+        auto slot = out.program->getDefaultSamplerSlot(name.c_str());
+        out.sampler_map[name] = slot;
+    }
+
+    for (int i = 0; i < out.program->outputCount(); ++i) {
+        auto fragout = out.program->getOutput(i);
+        out.fragment_outputs[fragout.name] = fragout.location;
+    }
+
+    return true;
+}
 
 void gpuDefaultRenderer::makePass(gpuPassInstance& inst, EngineRenderView* rv, const char* pass_name) {
     inst = gpuPassInstance(const_cast<gpuPass*>(gpuGetPipeline()->findPass(pass_name)));
@@ -70,6 +109,13 @@ gpuDefaultRenderer::gpuDefaultRenderer() {
         "Clear/Shadowmap",
         "Shadowmap"
     });
+    
+    makeFullscreenEffect(
+        fx_gamma_tonemap, "core/shaders/post/gamma_tonemap"
+    );
+    makeFullscreenEffect(
+        test_effect, "core/shaders/test/test_posteffect4"
+    );
 }
 
 struct NamedChannel {
@@ -280,6 +326,116 @@ static void blit(
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 }
 
+static gpuRT_Handle runFilterEffect(
+    const Effect& effect,
+    gpuRenderTarget* rt,
+    gpuRT_Handle&& source
+) {
+    gpuDbgScopedGroup dbg_grp("FilterEffect");
+
+    auto& fbo_pool = rt->getRTPool()->getFboPool();
+
+    auto target = rt->getRTPool()->acquire(source->desc);
+
+    gpuFBO_Desc fbo_desc{};
+    GLenum draw_buffers[gpuFBO_MAX_COLOR_ATTACHMENTS];
+    std::fill(draw_buffers, draw_buffers + gpuFBO_MAX_COLOR_ATTACHMENTS, GL_NONE);
+    {
+        const auto& it = effect.fragment_outputs.begin();
+        int loc = it->second;
+        setAttachment(fbo_desc.color[loc], target, 0);
+        draw_buffers[loc] = GL_COLOR_ATTACHMENT0 + loc;
+    }
+
+    auto fbo = fbo_pool.acquire(fbo_desc);
+    if (!fbo) {
+        return nullptr;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo->getId());
+    glDrawBuffers(gpuFBO_MAX_COLOR_ATTACHMENTS, draw_buffers);
+
+    auto fbsz = fbo->getSize();
+    glViewport(0, 0, fbsz.x, fbsz.y);
+    glScissor(0, 0, fbsz.x, fbsz.y);
+
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(GL_FALSE);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    {
+        const auto& it = effect.sampler_map.begin();
+        int loc = it->second;
+        glActiveTexture(GL_TEXTURE0 + loc);
+        glBindTexture(textureTypeToGlTarget(source->tex->getType()), source->tex->getId());
+    }
+
+    glUseProgram(effect.program->getId());
+    gpuDrawFullscreenTriangle();
+    glUseProgram(0);
+    glBindVertexArray(0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return target;
+}
+static void runFullscreenEffect(
+    const Effect& effect,
+    gpuRenderTarget* rt,
+    std::initializer_list<NamedTexture> color_sources,
+    std::initializer_list<NamedChannel> color_targets
+) {
+    gpuDbgScopedGroup dbg_grp("FullscreenEffect");
+
+    auto& fbo_pool = rt->getRTPool()->getFboPool();
+
+    gpuFBO_Desc fbo_desc{};
+    GLenum draw_buffers[gpuFBO_MAX_COLOR_ATTACHMENTS];
+    std::fill(draw_buffers, draw_buffers + gpuFBO_MAX_COLOR_ATTACHMENTS, GL_NONE);
+    for(const auto& t : color_targets) {
+        auto it = effect.fragment_outputs.find(std::string(t.name));
+        if (it == effect.fragment_outputs.end()) {
+            continue;
+        }
+        int loc = it->second;
+        setAttachment(fbo_desc.color[loc], t.handle, 0);
+        draw_buffers[loc] = GL_COLOR_ATTACHMENT0 + loc;
+    }
+
+    auto fbo = fbo_pool.acquire(fbo_desc);
+    if (!fbo) {
+        return;
+    }
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo->getId());
+    glDrawBuffers(gpuFBO_MAX_COLOR_ATTACHMENTS, draw_buffers);
+
+    auto fbsz = fbo->getSize();
+    glViewport(0, 0, fbsz.x, fbsz.y);
+    glScissor(0, 0, fbsz.x, fbsz.y);
+
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glDepthMask(GL_FALSE);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    for (auto s : color_sources) {
+        auto it = effect.sampler_map.find(std::string(s.name));
+        if (it == effect.sampler_map.end()) {
+            continue;
+        }
+        int loc = it->second;
+        glActiveTexture(GL_TEXTURE0 + loc);
+        glBindTexture(s.texture.target, s.texture.id);
+    }
+
+    glUseProgram(effect.program->getId());
+    gpuDrawFullscreenTriangle();
+    glUseProgram(0);
+    glBindVertexArray(0);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
 static void runPass(
     gpuPass* pass,
     gpuRenderBucket* bucket,
@@ -290,12 +446,23 @@ static void runPass(
     const gpuRT_Handle& depth_targets,
     int array_layer = -1
 ) {
+    if (pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
+        return;
+    }
+
+    {
+        // NOTE: At the moment commands_per_pass contains an array for each pass of the pipeline,
+        // so i is equivalent to pipe_pass_id_t. Careful if changing in the future.
+        auto& commands = bucket->commands_per_pass[pass->getId()];
+        if (commands.size() > 1) {
+            pass->sortCommands(commands.data(), commands.size(), params);
+        }
+    }
+
     gpuDbgScopedGroup dbg_grp(pass->getFullName());
 
     const gfxm::mat4& view = params.view;
     const gfxm::mat4& projection = params.projection;
-    const int vp_x = params.viewport_x;
-    const int vp_y = params.viewport_y;
     const int vp_width = params.viewport_width;
     const int vp_height = params.viewport_height;
 
@@ -316,9 +483,6 @@ static void runPass(
     glDepthMask(GL_TRUE);
     glDepthFunc(GL_LEQUAL);
 
-    glViewport(vp_x, vp_y, vp_width, vp_height);
-    glScissor(vp_x, vp_y, vp_width, vp_height);
-
     gpuGetPipeline()->bindUniformBuffers();
     gpuGetPipeline()->bindParamBlocks();
     if (pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
@@ -336,6 +500,7 @@ static void runPass(
     gpuFrameBuffer* fbo2 = acquireFbo(target, pass, array_layer, color_targets, depth_targets);
     pass->onDraw(target, bucket, fbo2, pass->getId(), params);
 }
+
 static void runPass(
     const char* name,
     gpuRenderBucket* bucket,
@@ -358,16 +523,15 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     gpuRenderTarget* tgt = rv->getRenderTarget();
     gpuRT_Pool* rt_pool = tgt->getRTPool();
 
-    bucket->sort(params);
-
     const int vp_width = params.viewport_width;
     const int vp_height = params.viewport_height;
 
-    const GLenum FMT_FINAL = GL_RGB32F;
+    const GLenum FMT_FINAL = GL_RGB16F;
+    const GLenum FMT_NORM = GL_RGBA;
 
     auto tex_albedo     = rt_pool->acquire("Albedo", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
     auto tex_pos        = rt_pool->acquire("Position", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB32F);
-    auto tex_normal     = rt_pool->acquire("Normal", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA);
+    auto tex_normal     = rt_pool->acquire("Normal", gpuTextureType::Tex2d, vp_width, vp_height, FMT_NORM);
     auto tex_ormm       = rt_pool->acquire("ORMM", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA);
     auto tex_light      = rt_pool->acquire("Lightness", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
     auto tex_velocity   = rt_pool->acquire("VelocityMap", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
@@ -398,7 +562,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     );
 
     {
-        auto tex_normal2 = rt_pool->acquire("Normal", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA);
+        auto tex_normal2 = rt_pool->acquire(tex_normal->desc);
         blit(tgt, &tex_normal, &tex_normal2, GL_NEAREST);
 
         runPass(
@@ -631,14 +795,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         {}, { { "Final", tex_final } }, tex_depth
     );
 
-    {
-        auto tex_final2 = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, FMT_FINAL);
-        runPass(
-            "Posteffects/GammaTonemap", bucket, tgt, params,
-            { { "Final", tex_final } }, { { "Final", tex_final2 } }, nullptr
-        );
-        tex_final = std::move(tex_final2);
-    }
+    tex_final = runFilterEffect(fx_gamma_tonemap, tgt, std::move(tex_final));
 
     runPass(
         "Error", bucket, tgt, params,
@@ -653,6 +810,8 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         "VFX", bucket, tgt, params,
         { { "Depth", tex_depth } }, { { "Final", tex_final } }, nullptr
     );
+
+    tex_final = runFilterEffect(test_effect, tgt, std::move(tex_final));
 
     bucket->clear();
     return tex_final;

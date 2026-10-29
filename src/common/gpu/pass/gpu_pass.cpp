@@ -15,7 +15,10 @@ void gpuPass::bindFramebuffer(gpuRenderTarget* target, gpuFrameBuffer* fb, const
     gpuFrameBufferBind(fb);
 
     gfxm::ivec2 fbsz = fb->getSize();
-
+    glViewport(0, 0, fbsz.x, fbsz.y);
+    glScissor(0, 0, fbsz.x, fbsz.y);
+    
+    /*
     auto tgt = target;
     gfxm::ivec2 tgtsz(tgt->getWidth(), tgt->getHeight());
 
@@ -25,7 +28,7 @@ void gpuPass::bindFramebuffer(gpuRenderTarget* target, gpuFrameBuffer* fb, const
     float vpfh = params.viewport_height / float(tgtsz.y);
 
     glViewport(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
-    glScissor(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);
+    glScissor(vpfx * fbsz.x, vpfy * fbsz.y, vpfw * fbsz.x, vpfh * fbsz.y);*/
 
     uint8_t color_mask = getColorMask();
     glColorMask(

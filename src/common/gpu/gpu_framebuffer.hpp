@@ -90,10 +90,11 @@ public:
 
 inline void gpuFrameBufferBind(const gpuFrameBuffer* fb) {
     glBindFramebuffer(GL_FRAMEBUFFER, fb->getId());
+    /*
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
         assert(false);
         return;
-    }
+    }*/
 }
 inline void gpuFrameBufferUnbind() {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
