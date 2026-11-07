@@ -24,6 +24,13 @@ class gpuDefaultRenderer : public gpuRenderer {
     Effect test_effect;
 
     void makePass(gpuPassInstance& inst, EngineRenderView* rv, const char* pass_name);
+    gpuRT_Handle acquireTarget(
+        gpuRenderTarget* rt,
+        const char* name,
+        gpuTextureType type, int w, int h,
+        int layers = 1, uint8_t mips = 1, uint8_t samples = 1
+    );
+    gpuRT_Handle acquireTarget(gpuRenderTarget* rt, const gpuRT_Desc& desc);
 public:
     gpuDefaultRenderer();
 

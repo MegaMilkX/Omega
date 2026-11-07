@@ -47,6 +47,23 @@ void gpuDefaultRenderer::makePass(gpuPassInstance& inst, EngineRenderView* rv, c
     //gpuGetPipeline()->initPassInstance(rv->render_target.get(), &inst);
 }
 
+gpuRT_Handle gpuDefaultRenderer::acquireTarget(
+    gpuRenderTarget* rt,
+    const char* name,
+    gpuTextureType type, int w, int h,
+    int layers, uint8_t mips, uint8_t samples
+) {
+    auto rt_pool = rt->getRTPool();
+    auto pipe = gpuGetPipeline();
+    auto ch_idx = pipe->getChannelIndex(name);
+    auto ch_desc = pipe->getChannel(ch_idx);
+    return rt_pool->acquire(name, type, w, h, ch_desc->format, layers, mips, samples);
+}
+gpuRT_Handle gpuDefaultRenderer::acquireTarget(gpuRenderTarget* rt, const gpuRT_Desc& desc) {
+    auto rt_pool = rt->getRTPool();
+    return rt_pool->acquire(desc);
+}
+
 gpuDefaultRenderer::gpuDefaultRenderer() {
     rseq_clear.init("CLEAR", {
         "Clear/Zero",
@@ -186,7 +203,7 @@ gpuFrameBuffer* acquireFbo(
     gpuRenderTarget* rt,
     gpuPass* pass,
     int k,
-    std::initializer_list<NamedChannel> color_targets,
+    std::initializer_list<const gpuRT_Handle*> color_targets,
     const gpuRT_Handle& depth_target = gpuRT_Handle()
 ) {
     auto pool = rt->getRTPool();
@@ -194,8 +211,8 @@ gpuFrameBuffer* acquireFbo(
 
     gpuFBO_Desc fbo_desc{ 0 };
     for (auto& t : color_targets) {
-        auto& name = t.name;
-        auto& hdl = t.handle;
+        auto& name = t->desc().dbg_name;
+        auto& hdl = t;
         auto ch_pass = pass->getChannelDesc(name);
         if (!ch_pass) {
             continue;
@@ -209,7 +226,7 @@ gpuFrameBuffer* acquireFbo(
             continue;
         }
         gpuFBO_AttachmentRef& attach = fbo_desc.color[ch_pass->fb_attachment_idx];
-        attach.tex_entry = hdl.get();
+        attach.tex_entry = hdl->get();
         attach.level = 0; // Unused for now: mip level
         attach.layer = k;
     }
@@ -387,7 +404,8 @@ static void runFullscreenEffect(
     const Effect& effect,
     gpuRenderTarget* rt,
     std::initializer_list<NamedTexture> color_sources,
-    std::initializer_list<NamedChannel> color_targets
+    std::initializer_list<NamedChannel> color_targets,
+    const gpuRT_Handle& depth_target = gpuRT_Handle()
 ) {
     gpuDbgScopedGroup dbg_grp("FullscreenEffect");
 
@@ -404,6 +422,9 @@ static void runFullscreenEffect(
         int loc = it->second;
         setAttachment(fbo_desc.color[loc], t.handle, 0);
         draw_buffers[loc] = GL_COLOR_ATTACHMENT0 + loc;
+    }
+    if (depth_target) {
+        setAttachment(fbo_desc.depth, depth_target, 0);
     }
 
     auto fbo = fbo_pool.acquire(fbo_desc);
@@ -447,7 +468,7 @@ static void runPass(
     gpuRenderTarget* target,
     const DRAW_PARAMS& params,
     std::initializer_list<NamedTexture> color_sources,
-    std::initializer_list<NamedChannel> color_targets,
+    std::initializer_list<const gpuRT_Handle*> color_targets,
     const gpuRT_Handle& depth_targets,
     int array_layer = -1
 ) {
@@ -489,7 +510,7 @@ static void runPass(
     gpuRenderTarget* target,
     const DRAW_PARAMS& params,
     std::initializer_list<NamedTexture> color_sources,
-    std::initializer_list<NamedChannel> color_targets,
+    std::initializer_list<const gpuRT_Handle*> color_targets,
     const gpuRT_Handle& depth_target,
     int array_layer = -1
 ) {
@@ -515,17 +536,14 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     const int vp_width = params.viewport_width;
     const int vp_height = params.viewport_height;
 
-    const GLenum FMT_FINAL = GL_RGB16F;
-    const GLenum FMT_NORM = GL_RGBA;
-
-    auto tex_albedo     = rt_pool->acquire("Albedo", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
-    auto tex_pos        = rt_pool->acquire("Position", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB32F);
-    auto tex_normal     = rt_pool->acquire("Normal", gpuTextureType::Tex2d, vp_width, vp_height, FMT_NORM);
-    auto tex_ormm       = rt_pool->acquire("ORMM", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGBA);
-    auto tex_light      = rt_pool->acquire("Lightness", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
-    auto tex_velocity   = rt_pool->acquire("VelocityMap", gpuTextureType::Tex2d, vp_width, vp_height, GL_RGB16F);
-    auto tex_depth      = rt_pool->acquire("Depth", gpuTextureType::Tex2d, vp_width, vp_height, GL_DEPTH_COMPONENT32F);
-    auto tex_final      = rt_pool->acquire("Final", gpuTextureType::Tex2d, vp_width, vp_height, FMT_FINAL);
+    auto tex_albedo     = acquireTarget(tgt, "Albedo", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_pos        = acquireTarget(tgt, "Position", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_normal     = acquireTarget(tgt, "Normal", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_ormm       = acquireTarget(tgt, "ORMM", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_light      = acquireTarget(tgt, "Lightness", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_velocity   = acquireTarget(tgt, "VelocityMap", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_depth      = acquireTarget(tgt, "Depth", gpuTextureType::Tex2d, vp_width, vp_height);
+    auto tex_final      = acquireTarget(tgt, "Final", gpuTextureType::Tex2d, vp_width, vp_height);
     
     clearPass(
         tgt,
@@ -537,21 +555,18 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         tgt, { &tex_pos }, nullptr, gfxm::vec4(FLOAT_INF)
     );
 
+    auto& layers = bucket->getLayers();
+    auto it_layers = layers.begin();
+    params.layer = *it_layers;    
+
     runPass(
         "Default", bucket, tgt, params,
         {},
-        { 
-            { "Albedo",         tex_albedo },
-            { "Position",       tex_pos },
-            { "Normal",         tex_normal },
-            { "ORMM",           tex_ormm },
-            { "Lightness",      tex_light },
-            { "VelocityMap",    tex_velocity }
-        }, tex_depth
+        { &tex_albedo, &tex_pos, &tex_normal, &tex_ormm, &tex_light, &tex_velocity }, tex_depth
     );
 
     {
-        auto tex_normal2 = rt_pool->acquire(tex_normal->desc);
+        auto tex_normal2 = acquireTarget(tgt, tex_normal->desc);
         blit(tgt, &tex_normal, &tex_normal2, GL_NEAREST);
 
         runPass(
@@ -560,31 +575,58 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
                 { "Normal", tex_normal2 },
                 { "Depth", tex_depth }
             },
-            {
-                { "Albedo",         tex_albedo },
-                { "Position",       tex_pos },
-                { "Normal",         tex_normal },
-                { "ORMM",           tex_ormm },
-                { "Lightness",      tex_light },
-                { "VelocityMap",    tex_velocity }
-            }, nullptr
+            { &tex_albedo, &tex_pos, &tex_normal, &tex_ormm, &tex_light, &tex_velocity }, nullptr
         );
     }
 
+    // Layers
     {
-        auto lssao = rt_pool->acquire("SSAO", gpuTextureType::Tex2d, 1024, 1024, GL_RED);
+        auto tex_depth_layer = acquireTarget(tgt, tex_depth.desc());
+        ++it_layers;
+        for (; it_layers != layers.end(); ++it_layers) {
+            int layer = *it_layers;
+            params.layer = layer;
+
+            clearPass(tgt, {}, &tex_depth_layer, gfxm::vec4(0, 0, 0, 0), 1.f);
+            runPass(
+                "Default", bucket, tgt, params,
+                {},
+                { &tex_albedo, &tex_pos, &tex_normal, &tex_ormm, &tex_light, &tex_velocity }, tex_depth_layer
+            );
+            {
+                auto tex_normal2 = acquireTarget(tgt, tex_normal->desc);
+                blit(tgt, &tex_normal, &tex_normal2, GL_NEAREST);
+                runPass(
+                    "Decals_GBuffer", bucket, tgt, params,
+                    {
+                        { "Normal", tex_normal2 },
+                        { "Depth", tex_depth_layer }
+                    },
+                    { &tex_albedo, &tex_pos, &tex_normal, &tex_ormm, &tex_light, &tex_velocity }, nullptr
+                );
+            }
+            runPass(
+                "ViewModel/BlitDepth", bucket, tgt, params,
+                { { "DepthLayer", tex_depth_layer } },
+                {},
+                tex_depth
+            );
+        }
+        params.layer = -1;
+    }
+
+    {
+        auto lssao = acquireTarget(tgt, "SSAO", gpuTextureType::Tex2d, 1024, 1024);
         runPass("SSAO/AO", bucket, tgt, params,
             {
                 { "Normal", tex_normal },
                 { "Position", tex_pos }
             },
-            {
-                { "SSAO", lssao }
-            }, nullptr
+            { &lssao }, nullptr
         );
         lssao = runSimpleEffect(fx_ssao_blur, tgt, std::move(lssao));
         runPass("SSAO/Blit", bucket, tgt, params,
-            { { "SSAO", lssao } }, { { "ORMM", tex_ormm } }, nullptr
+            { { "SSAO", lssao } }, { &tex_ormm }, nullptr
         );
     }
 
@@ -596,30 +638,8 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
             { "Normal",     tex_normal },
             { "ORMM",       tex_ormm },
         },
-        {
-            { "Lightness",  tex_light }
-        }, nullptr
+        { &tex_light }, nullptr
     );
-
-    /*
-    params.layer = -1;
-    rseq_clear.run(bucket, tgt, params);
-
-    auto& layers = bucket->getLayers();
-    auto it = layers.begin();
-    params.layer = *it;
-    rseq_world.run(bucket, tgt, params);
-    ++it;
-    for (; it != layers.end(); ++it) {
-        int layer = *it;
-        params.layer = *it;
-        rseq_layer.run(bucket, tgt, params);
-        params.layer = -1; // Unnecessary, blit depth sequence has no passes that can utilize layers
-        // TODO: Actually negative layers are now possible, so need to rethink how to signal "draw all layers immediately"
-        // Might keep negative values as "draw all layers", then make cmds with negative layer no-ops
-        rseq_blit_depth.run(bucket, tgt, params);
-    }
-    */
 
     const float C = params.projection[2][2];
     const float D = params.projection[3][2];
@@ -657,7 +677,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     const float ty = 1.f / params.projection[1][1]; // tan(half fov y)
     const float k = tx * tx + ty * ty;
 
-    auto h_cascades = rt_pool->acquire("SM_Cascades", gpuTextureType::Array2d, 1024, 1024, GL_DEPTH_COMPONENT32F, N_CASCADES);
+    auto h_cascades = acquireTarget(tgt, "SM_Cascades", gpuTextureType::Array2d, 1024, 1024, N_CASCADES);
     for(int icascade = 0; icascade < N_CASCADES; ++icascade) {
         const float n = splits[icascade];
         const float f = splits[icascade + 1];
@@ -717,9 +737,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
             { "Position", tex_pos },
             { "Normal", tex_normal },
         },
-        {
-            { "Lightness", tex_light }
-        }, nullptr
+        { &tex_light }, nullptr
     );
     
     runPass(
@@ -729,9 +747,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
             { "Lightness",  tex_light },
             { "ORMM",       tex_ormm }
         },
-        {
-            { "Final",      tex_final }
-        }, nullptr
+        { &tex_final }, nullptr
     );
 
     runPass(
@@ -740,9 +756,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
             { "Depth", tex_depth },
             { "Normal", tex_normal }
         },
-        {
-            { "Final", tex_final }
-        }, nullptr
+        { &tex_final }, nullptr
     );
 
     runPass(
@@ -750,21 +764,17 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         {
             { "Depth", tex_depth }
         },
-        {
-            { "Final", tex_final }
-        }, nullptr
+        { &tex_final }, nullptr
     );
 
     runPass(
         "Skybox", bucket, tgt, params,
         {},
-        { 
-            { "Final", tex_final }
-        }, tex_depth
+        { &tex_final }, tex_depth
     );
 
     {
-        auto lfinal_small = rt_pool->acquire("FinalSmall", gpuTextureType::Tex2d, 512, 512, GL_RGB16F);
+        auto lfinal_small = acquireTarget(tgt, "FinalSmall", gpuTextureType::Tex2d, 512, 512);
         blit(tgt, &tex_final, &lfinal_small, GL_LINEAR);
 
         runPass("HL2/Water", bucket, tgt, params,
@@ -773,31 +783,29 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
                 { "Normal", tex_normal },
                 { "FinalSmall", lfinal_small }
             },
-            {
-                { "Final", tex_final }
-            }, nullptr
+            { &tex_final }, nullptr
         );
     }
 
     runPass(
         "HL2/Translucent", bucket, tgt, params,
-        {}, { { "Final", tex_final } }, tex_depth
+        {}, { &tex_final }, tex_depth
     );
 
     tex_final = runSimpleEffect(fx_gamma_tonemap, tgt, std::move(tex_final));
 
     runPass(
         "Error", bucket, tgt, params,
-        {}, { { "Final", tex_final } }, nullptr
+        {}, { &tex_final }, nullptr
     );
     runPass(
         "Wireframe", bucket, tgt, params,
-        {}, { { "Final", tex_final } }, tex_depth
+        {}, { &tex_final }, tex_depth
     );
 
     runPass(
         "VFX", bucket, tgt, params,
-        { { "Depth", tex_depth } }, { { "Final", tex_final } }, nullptr
+        { { "Depth", tex_depth } }, { &tex_final }, nullptr
     );
 
     tex_final = runSimpleEffect(test_effect, tgt, std::move(tex_final));
