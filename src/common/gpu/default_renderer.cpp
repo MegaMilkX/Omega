@@ -109,7 +109,10 @@ gpuDefaultRenderer::gpuDefaultRenderer() {
         "Clear/Shadowmap",
         "Shadowmap"
     });
-    
+
+    makeFullscreenEffect(
+        fx_ssao_blur, "core/shaders/post/ssao_blur"
+    );
     makeFullscreenEffect(
         fx_gamma_tonemap, "core/shaders/post/gamma_tonemap"
     );
@@ -326,12 +329,14 @@ static void blit(
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 }
 
-static gpuRT_Handle runFilterEffect(
+// "Simple" here means one input and one output,
+// which allows to skip naming them explicitly
+static gpuRT_Handle runSimpleEffect(
     const Effect& effect,
     gpuRenderTarget* rt,
     gpuRT_Handle&& source
 ) {
-    gpuDbgScopedGroup dbg_grp("FilterEffect");
+    gpuDbgScopedGroup dbg_grp("SimpleEffect");
 
     auto& fbo_pool = rt->getRTPool()->getFboPool();
 
@@ -461,33 +466,10 @@ static void runPass(
 
     gpuDbgScopedGroup dbg_grp(pass->getFullName());
 
-    const gfxm::mat4& view = params.view;
-    const gfxm::mat4& projection = params.projection;
-    const int vp_width = params.viewport_width;
-    const int vp_height = params.viewport_height;
-
-    auto pipeline = gpuGetPipeline();
-    pipeline->setCamera3d(projection, view);
-    pipeline->setCamera3dPrev(projection, params.view_prev);
-    pipeline->setViewportSize(vp_width, vp_height);
-    pipeline->setViewportRectRatio(gfxm::vec4(params.vp_rect_ratio.min.x, params.vp_rect_ratio.min.y, params.vp_rect_ratio.max.x, params.vp_rect_ratio.max.y));
-    pipeline->setTime(params.time);
     gpuGetPipeline()->updateParamBlocks();
-
-    glDisable(GL_CULL_FACE);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glEnable(GL_BLEND);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_SCISSOR_TEST);
-    glDisable(GL_LINE_SMOOTH);
-    glDepthMask(GL_TRUE);
-    glDepthFunc(GL_LEQUAL);
 
     gpuGetPipeline()->bindUniformBuffers();
     gpuGetPipeline()->bindParamBlocks();
-    if (pass->hasAnyFlags(PASS_FLAG_DISABLED | PASS_FLAG_NO_DRAW)) {
-        return;
-    }
 
     // TODO: Should guarantee pass' inputs always take first N sampler slots,
     // and bind input textures here.
@@ -519,6 +501,13 @@ static void runPass(
 gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRAW_PARAMS& params) {
     gpuRunSkinTasks();
     gpuUpdateTransformSync();
+
+    auto pipeline = gpuGetPipeline();
+    pipeline->setCamera3d(params.projection, params.view);
+    pipeline->setCamera3dPrev(params.projection, params.view_prev);
+    pipeline->setViewportSize(params.viewport_width, params.viewport_height);
+    pipeline->setViewportRectRatio(gfxm::vec4(params.vp_rect_ratio.min.x, params.vp_rect_ratio.min.y, params.vp_rect_ratio.max.x, params.vp_rect_ratio.max.y));
+    pipeline->setTime(params.time);
 
     gpuRenderTarget* tgt = rv->getRenderTarget();
     gpuRT_Pool* rt_pool = tgt->getRTPool();
@@ -593,12 +582,9 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
                 { "SSAO", lssao }
             }, nullptr
         );
-        auto lssao_blurred = rt_pool->acquire("SSAO_Blurred", gpuTextureType::Tex2d, 1024, 1024, GL_RED);
-        runPass("SSAO/Blur", bucket, tgt, params,
-            { { "SSAO", lssao } }, { { "SSAO", lssao_blurred } }, nullptr
-        );
+        lssao = runSimpleEffect(fx_ssao_blur, tgt, std::move(lssao));
         runPass("SSAO/Blit", bucket, tgt, params,
-            { { "SSAO", lssao_blurred } }, { { "ORMM", tex_ormm } }, nullptr
+            { { "SSAO", lssao } }, { { "ORMM", tex_ormm } }, nullptr
         );
     }
 
@@ -710,6 +696,8 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         //params2.viewport_width = rv->getWidth();
         //params2.viewport_height = rv->getHeight();
         params2.layer = -1;
+
+        pipeline->setCamera3d(params2.projection, params2.view);
         
         clearPass(tgt, {}, &h_cascades, gfxm::vec4(0, 0, 0, 0), 1.f, icascade);
         runPass(
@@ -721,6 +709,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     }
 
     gpuGetPipeline()->setLightDir(-ldir);
+    pipeline->setCamera3d(params.projection, params.view);
     runPass(
         "ShadowmapTest", bucket, tgt, params,
         {
@@ -795,7 +784,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         {}, { { "Final", tex_final } }, tex_depth
     );
 
-    tex_final = runFilterEffect(fx_gamma_tonemap, tgt, std::move(tex_final));
+    tex_final = runSimpleEffect(fx_gamma_tonemap, tgt, std::move(tex_final));
 
     runPass(
         "Error", bucket, tgt, params,
@@ -811,7 +800,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         { { "Depth", tex_depth } }, { { "Final", tex_final } }, nullptr
     );
 
-    tex_final = runFilterEffect(test_effect, tgt, std::move(tex_final));
+    tex_final = runSimpleEffect(test_effect, tgt, std::move(tex_final));
 
     bucket->clear();
     return tex_final;

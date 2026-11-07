@@ -19,6 +19,7 @@ class gpuDefaultRenderer : public gpuRenderer {
 
     gpuRenderSequence rseq_shadowmap;
 
+    Effect fx_ssao_blur;
     Effect fx_gamma_tonemap;
     Effect test_effect;
 
