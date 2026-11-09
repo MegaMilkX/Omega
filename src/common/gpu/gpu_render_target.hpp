@@ -39,6 +39,7 @@ public:
             double_buffered = other.double_buffered;
         }
     };
+    std::string output_name = "";
     int default_output_texture = 0;
     RT_OUTPUT default_output_mode = RT_OUTPUT_RGB;
     gpuTexture* depth_texture = 0;

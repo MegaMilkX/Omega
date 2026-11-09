@@ -6,6 +6,13 @@
 #include "gpu/gpu_material.hpp"
 #include "resource_manager/resource_manager.hpp"
 
+void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops) {
+    for (int i = 0; i < ops.ops.size(); ++i) {
+        const auto& op = ops.ops[i];
+        auto& strm = view->streams[op.stream_identifier];
+        glBindVertexBuffer(op.binding_index, strm.buf, op.offset_adjust, op.stride);
+    }
+}
 
 void gpuBindMeshBinding(const gpuMeshShaderBinding* binding) {
     glBindVertexArray(binding->vao);
@@ -106,7 +113,6 @@ bool gpuMakeMeshShaderBinding(
     const gpuMeshDesc* desc,
     const gpuInstancingDesc* inst_desc
 ) {
-    //LOG("gpuMakeMeshShaderBinding() BEGIN");
     out_binding->attribs.clear();
 
     if (out_binding->vao) {
@@ -175,11 +181,74 @@ bool gpuMakeMeshShaderBinding(
     glBindVertexArray(out_binding->vao);
     gpuBindMeshBindingDirect(out_binding);
     glBindVertexArray(0);
-
-    //LOG("gpuMakeMeshShaderBinding() END");
     return true;
 }
 
+#include "gpu/vao/vao_desc.hpp"
+bool gpuMakeVaoDesc(
+    const gpuShaderProgram* prog, const gpuMeshVtxDesc& mesh_desc,
+    gpuVAO_Desc& vao_desc, gpuMeshBindOps& bind_ops
+) {
+    const auto& prog_attribs = prog->getAttribTable();
+
+    for (auto& kv : mesh_desc.streams) {
+        auto stream_identifier = kv.first;
+        const auto& strm = kv.second;
+        
+        struct Hit {
+            uint32_t loc;
+            const gpuMeshVtxAttrib* a;
+        };
+        Hit hits[GPU_MAX_VERTEX_ATTRIBS];
+        int nhits = 0;
+        uint32_t min_loc = ~0u;
+        uint32_t min_offset = ~0u;
+
+        for (const auto& a : strm.attribs) {
+            auto it = prog_attribs.find(a.attrib_guid);
+            if (it == prog_attribs.end()) continue;
+
+            uint32_t loc = it->second;
+
+            if (loc >= GPU_MAX_VERTEX_ATTRIBS) {
+                // TODO: error
+                assert(false);
+                continue;
+            }
+
+            if (vao_desc.attribs[loc].enabled()) {
+                // TODO: error, duplicate mesh attribute
+                assert(false);
+                continue;
+            }
+
+            hits[nhits++] = { loc, &a };
+            min_loc = std::min(min_loc, loc);
+            min_offset = std::min(min_offset, a.rel_offset);
+        }
+        if (nhits == 0) {
+            // Program doesn't read any attribs from this stream
+            continue;
+        }
+
+        const uint8_t binding_index = uint8_t(min_loc);
+        for (int j = 0; j < nhits; ++j) {
+            uint32_t loc = hits[j].loc;
+            const auto* a = hits[j].a;
+            const auto* d = VFMT::getAttribDesc(a->attrib_guid);
+            auto& o = vao_desc.attribs[loc];
+            o.set_binding_index(binding_index);
+            o.set_count(d->count);
+            o.set_type(GPU_GLenumToAttribType(d->gl_type));
+            o.set_normalized(d->normalized);
+            o.relative_offset = int(a->rel_offset - min_offset);
+            o.set_divisor(strm.divisor); // duplicated per attribute, but it allows to keep gpuVAO_Desc at 64bytes
+        }
+        bind_ops.ops.push_back({ stream_identifier, min_offset, strm.stride, binding_index });
+    }
+
+    return true;
+}
 
 #include "gpu/program_lib.hpp"
 
@@ -457,6 +526,14 @@ bool gpuCompileRenderablePasses(
     for (int i = 0; i < binding->pass_array.size(); ++i) {
         auto& compiled_pass_data = binding->pass_array[i];
         gpuMakeMeshShaderBinding(&compiled_pass_data.binding, compiled_pass_data.prog.get(), mesh_desc, inst_desc);
+
+        auto prog = compiled_pass_data.prog.get();
+        gpuVAO_Desc vao_desc = {};
+        gpuMakeVaoDesc(prog, *mesh_desc->getView()->format, vao_desc, compiled_pass_data.bind_ops);
+        if (inst_desc) {
+            gpuMakeVaoDesc(prog, *inst_desc->getView()->format, vao_desc, compiled_pass_data.inst_bind_ops);
+        }
+        compiled_pass_data.vao = gpuGetDevice()->getVaoPool()->acquire(vao_desc);
     }
 
     return true;

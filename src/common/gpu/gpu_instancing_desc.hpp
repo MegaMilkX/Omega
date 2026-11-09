@@ -6,6 +6,7 @@
 #include "gpu/vertex_format.hpp"
 #include "gpu/gpu_buffer.hpp"
 #include "gpu/intermediate_renderable_context.hpp"
+#include "gpu/mesh_view.hpp"
 
 
 class gpuInstancingDesc {
@@ -20,6 +21,39 @@ public:
 private:
     std::vector<AttribDesc> attribs;
     int instance_count = 0;
+
+    mutable gpuMeshVtxDesc vtx_desc;
+    mutable gpuMeshView view;
+    mutable bool is_view_dirty = true;
+
+    void updateView() const {
+        std::map<const gpuBuffer*, int> buf_map;
+        std::vector<GLuint> buffers;
+
+        vtx_desc.streams.clear();
+        for (int i = 0; i < attribs.size(); ++i) {
+            auto& a = attribs[i];
+            auto it = buf_map.find(a.buffer);
+            if (it == buf_map.end()) {
+                it = buf_map.insert(std::make_pair(a.buffer, int(buffers.size()))).first;
+                buffers.push_back(a.buffer->getId());
+            }
+            vtx_desc.attrib(it->second, a.guid, a.stride, a.offset, 1);
+        }
+
+        view = { 0 };
+        view.base_vertex = 0;
+        view.count = instance_count;
+        view.first = 0;
+        view.format = &vtx_desc;
+        for (int i = 0; i < buffers.size(); ++i) {
+            view.streams[i].buf = buffers[i];
+            view.streams[i].offset = 0;
+        }
+        //view.index_type = TODO
+
+        is_view_dirty = false;
+    }
 
     int findAttribDesc(VFMT::GUID guid) const {
         if (attribs.empty()) {
@@ -49,7 +83,15 @@ public:
         return instance_count;
     }
 
+    const gpuMeshView* getView() const {
+        if (is_view_dirty) {
+            updateView();
+        }
+        return &view;
+    }
+
     void setInstanceAttribArray(VFMT::GUID attrib_guid, const gpuBuffer* buffer, int stride = 0, int offset = 0) {
+        is_view_dirty = true;
         int found_idx = findAttribDesc(attrib_guid);
         if(found_idx == -1) {
             AttribDesc desc;

@@ -16,6 +16,8 @@
 
 #include "gpu/shader_set.hpp"
 
+#include "gpu/mesh_view.hpp"
+
 
 class gpuMeshDesc {
 public:
@@ -33,6 +35,43 @@ private:
     const gpuBuffer* index_array = 0;
     int index_count     = 0;
     int vertex_count    = 0;
+    // ===================
+    mutable gpuMeshVtxDesc vtx_desc;
+    mutable gpuMeshView view;
+    mutable bool is_view_dirty = true;
+
+    void updateView() const {
+        std::map<const gpuBuffer*, int> buf_map;
+        std::vector<GLuint> buffers;
+
+        vtx_desc.streams.clear();
+        for (int i = 0; i < attribs.size(); ++i) {
+            auto& a = attribs[i];
+            auto it = buf_map.find(a.buffer);
+            if (it == buf_map.end()) {
+                it = buf_map.insert(std::make_pair(a.buffer, int(buffers.size()))).first;
+                buffers.push_back(a.buffer->getId());
+            }
+            vtx_desc.attrib(it->second, a.guid, a.stride, a.offset);
+        }
+
+        view = { 0 };
+        view.base_vertex = 0;
+        view.count = index_array ? index_count : vertex_count;
+        view.first = 0;
+        view.format = &vtx_desc;
+        for (int i = 0; i < buffers.size(); ++i) {
+            view.streams[i].buf = buffers[i];
+            view.streams[i].offset = 0;
+        }
+        if (index_array) {
+            view.index_stream.buf = index_array->getId();
+            view.index_stream.offset = 0;
+        }
+        //view.index_type = TODO
+
+        is_view_dirty = false;
+    }
 
     int findAttribDescId(VFMT::GUID guid) const {
         if (attribs.empty()) {
@@ -72,10 +111,24 @@ public:
     }
     
     void setType(GPU_MESH_DESC_TYPE type) { mesh_type = type; }
-    void setVertexCount(int vertex_count) { this->vertex_count = vertex_count; }
-    void setIndexCount(int index_count) { this->index_count = index_count; }
+    void setVertexCount(int vertex_count) {
+        is_view_dirty = true;
+        this->vertex_count = vertex_count;
+    }
+    void setIndexCount(int index_count) {
+        is_view_dirty = true;
+        this->index_count = index_count;
+    }
+
+    const gpuMeshView* getView() const {
+        if (is_view_dirty) {
+            updateView();
+        }
+        return &view;
+    }
 
     void setAttribArray(VFMT::GUID attrib_guid, const gpuBuffer* buffer, int stride = 0, int offset = 0) {
+        is_view_dirty = true;
         { 
             auto dsc = VFMT::getAttribDesc(attrib_guid);
             if (dsc->primary) {
@@ -103,6 +156,7 @@ public:
         }
     }
     void setIndexArray(const gpuBuffer* buffer) {
+        is_view_dirty = true;
         index_array = buffer;
         index_count = index_array->getSize() / sizeof(uint32_t);
     }
@@ -140,6 +194,7 @@ public:
 
     // add attributes from this mesh desc to target
     void merge(gpuMeshDesc* target, bool replace_existing_attribs) const {
+        is_view_dirty = true;
         for (int i = 0; i < attribs.size(); ++i) {
             auto& a = attribs[i];
             if (!replace_existing_attribs && target->findAttribDescId(a.guid) >= 0) {

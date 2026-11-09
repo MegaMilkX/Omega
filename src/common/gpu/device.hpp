@@ -3,6 +3,7 @@
 #include <memory>
 #include "gpu/param_block/param_block_context.hpp"
 #include "gpu/shared_resources.hpp"
+#include "gpu/vao/vao_pool.hpp"
 
 
 class gpuDevice {
@@ -12,6 +13,7 @@ class gpuDevice {
     gpuParamBlockContext param_block_ctx;
     std::unique_ptr<gpuSharedResources> shared;
 
+    gpuVAO_Pool vao_pool;
 public:
     int getUniformBlockLocation(const std::string& declname);
 
@@ -21,6 +23,7 @@ public:
     void destroyParamBlock(gpuParamBlock* block) { block->getMgr()->release(block); }
 
     gpuSharedResources* getSharedResources();
+    gpuVAO_Pool* getVaoPool() { return &vao_pool; }
 };
 
 extern gpuDevice* gpuGetDevice();

@@ -334,7 +334,7 @@ and challenged Morgoth to come forth to single combat. And Morgoth came.)", { "p
 
             if (gpuRenderTarget* rt = view->getRenderTarget()) {
                 auto rc = view->getRect();
-                gpuDrawToDefaultFrameBuffer(std::move(view_results[i]), rc);
+                gpuDrawToDefaultFrameBuffer(std::move(view_results[i]), rc, rt->default_output_mode);
                 /*
                 gpuDrawTextureToDefaultFrameBuffer(
                     rt->getTexture("Depth"), nullptr,

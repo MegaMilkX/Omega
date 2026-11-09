@@ -332,7 +332,7 @@ void gpuDrawToDefaultFrameBuffer(gpuRenderTarget* target, const gfxm::rect& rc_r
         rc_ratio
     );
 }
-void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio) {
+void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio, RT_OUTPUT mode) {
     if (!h) {
         assert(false);
         return;
@@ -341,7 +341,7 @@ void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio) {
     gpuDrawTextureToDefaultFrameBuffer(
         h->tex.get(),
         nullptr,
-        RT_OUTPUT_RGB,
+        mode,
         rc_ratio
     );
 }

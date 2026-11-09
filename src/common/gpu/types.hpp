@@ -8,6 +8,7 @@
 
 
 #define GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS 8
+#define GPU_MAX_VERTEX_ATTRIBS 16
 
 
 enum class RendererType {

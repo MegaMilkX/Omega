@@ -114,6 +114,10 @@ const gpuRenderTarget::TextureLayer* gpuRenderTarget::getChannelByPipeId(int i) 
 }
 
 void gpuRenderTarget::setDefaultOutput(const char* name, RT_OUTPUT output_mode) {
+    output_name = name;
+    default_output_mode = output_mode;
+
+    // TODO: Old stuff, remove
     auto ch = getChannel(name);
     if (!ch) {
         LOG_WARN("'" << name << "': not found");
@@ -121,7 +125,6 @@ void gpuRenderTarget::setDefaultOutput(const char* name, RT_OUTPUT output_mode) 
     }
     LOG_DBG("'" << name << "': " << ch->idx);
     default_output_texture = ch->idx;
-    default_output_mode = output_mode;
 }
 
 gpuTexture2d* gpuRenderTarget::getTexture(const char* name, int buffer_idx) {

@@ -145,6 +145,7 @@ protected:
         glDrawBuffers(GPU_FRAME_BUFFER_MAX_DRAW_COLOR_BUFFERS, default_draw_buffers);
         glUseProgram(default_program->getId());
     }
+    void drawCommands(gpuRenderTarget* target, gpuRenderBucket* bucket, pipe_pass_id_t pass_id, DRAW_PARAMS params);
 
     gpuShaderProgram* getDefaultProgram() { return default_program.get(); }
 

@@ -3,6 +3,7 @@
 #include "handle/hshared.hpp"
 #include "gpu/gpu_shader_program.hpp"
 #include "gpu/common/shader_sampler_set.hpp"
+#include "gpu/vao/vao_desc.hpp"
 
 
 struct gpuAttribBinding {
@@ -59,6 +60,10 @@ struct gpuCompiledRenderableDesc {
 
         uint32_t sampler_set_identity;
         uint32_t state_identity;
+
+        GLuint vao = 0;
+        gpuMeshBindOps bind_ops;
+        gpuMeshBindOps inst_bind_ops;
     };
 
     std::vector<PassDesc> pass_array;
@@ -73,6 +78,7 @@ struct gpuCompiledRenderableDesc {
     }
 };
 
+void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops);
 
 // NOTE: Basically glBindVertexArray() if there was an actual VAO
 // keeping it this way for now
@@ -99,6 +105,10 @@ bool gpuMakeMeshShaderBinding(
     const gpuShaderProgram* prog,
     const gpuMeshDesc* desc,
     const gpuInstancingDesc* inst_desc = 0
+);
+bool gpuMakeVaoDesc(
+    const gpuShaderProgram* prog, const gpuMeshVtxDesc& mesh_desc,
+    gpuVAO_Desc& vao_desc, gpuMeshBindOps& bind_ops
 );
 
 bool gpuCompileRenderablePasses(

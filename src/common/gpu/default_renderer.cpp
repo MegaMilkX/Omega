@@ -519,6 +519,20 @@ static void runPass(
     runPass(pass, bucket, target, params, color_sources, color_targets, depth_target, array_layer);
 }
 
+template<typename... ARGS>
+static gpuRT_Handle selectOutput(const gpuRenderTarget* rt, gpuRT_Handle& default_, ARGS&... textures) {
+    if (rt->output_name.empty()) {
+        return std::move(default_);
+    }
+    gpuRT_Handle* const candidates[] = { &textures... };
+    for (gpuRT_Handle* t : candidates) {
+        if (t->desc().dbg_name == rt->output_name) {
+            return std::move(*t);
+        }
+    }
+    return std::move(default_);
+}
+
 gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView* rv, DRAW_PARAMS& params) {
     gpuRunSkinTasks();
     gpuUpdateTransformSync();
@@ -547,7 +561,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     
     clearPass(
         tgt,
-        { &tex_albedo, &tex_ormm, &tex_light, &tex_velocity, &tex_final },
+        { &tex_albedo, &tex_normal, &tex_ormm, &tex_light, &tex_velocity, &tex_final },
         &tex_depth,
         gfxm::vec4(0, 0, 0, 0), 1.f
     );
@@ -811,6 +825,9 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
     tex_final = runSimpleEffect(test_effect, tgt, std::move(tex_final));
 
     bucket->clear();
-    return tex_final;
+    return selectOutput(
+        tgt, tex_final,
+        tex_albedo, tex_pos, tex_normal, tex_ormm, tex_light, tex_velocity, tex_depth
+    );
 }
 

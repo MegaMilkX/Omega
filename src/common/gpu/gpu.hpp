@@ -48,7 +48,7 @@ void gpuDrawTextureToDefaultFrameBuffer(
     const gfxm::rect& rc_ratio = gfxm::rect(0,0,1,1)
 );
 void gpuDrawToDefaultFrameBuffer(gpuRenderTarget* target, const gfxm::rect& rc_ratio);
-void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio);
+void gpuDrawToDefaultFrameBuffer(gpuRT_Handle h, const gfxm::rect& rc_ratio, RT_OUTPUT mode = RT_OUTPUT_RGB);
 void gpuDrawTextureToFramebuffer(gpuTexture2d* texture, GLuint framebuffer, int* vp);
 
 gpuAssetCache* gpuGetAssetCache();
