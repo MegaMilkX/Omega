@@ -19,7 +19,7 @@ struct m3dSkin {
 };
 
 struct m3dMesh {
-	HSHARED<gpuMesh> mesh;
+	std::unique_ptr<gpuMesh> mesh;
 	int material_idx = -1;
 
 	gfxm::vec3 bounding_sphere_origin;

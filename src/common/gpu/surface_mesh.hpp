@@ -11,6 +11,7 @@ class gpuSurfaceMesh : public gpuMeshBase {
     gpuBuffer index_buffer;
     unsigned int vertex_count = 0;
     unsigned int index_count = 0;
+    GPU_Topology topology = GPU_Topology::Triangles;
 
     void updateView() {
         static gpuMeshVtxDesc vtx({
@@ -46,7 +47,9 @@ public:
         return &view;
     }
     virtual GPU_MESH_DESC_TYPE  getType() const override { return GPU_MESH_DESC_TYPE::GENERIC; }
-    virtual GPU_Topology        getTopology() const override { return GPU_Topology::Triangles; }
+    virtual GPU_Topology        getTopology() const override { return topology; }
+
+    void setTopology(GPU_Topology t) { topology = t; }
 
     void setVertices(Vertex* vertices, int count) {
         vertex_buffer.setArrayData(vertices, count * sizeof(vertices[0]));

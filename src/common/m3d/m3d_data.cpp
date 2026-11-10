@@ -143,7 +143,7 @@ void m3dMeshData::write(byte_writer& out) {
 	head.index_count = indices.size();
 
 	head.n_rgba_channels = rgba_channels.size();
-	head.n_uv_channels = rgba_channels.size();
+	head.n_uv_channels = uv_channels.size();
 
 	out.write<M3D_MESH_HEAD>(head);
 
@@ -152,25 +152,35 @@ void m3dMeshData::write(byte_writer& out) {
 	out.write<float>(bounding_radius);
 	out.write<gfxm::vec3>(bounding_sphere_origin);	
 
-	head.offs_indices = out.tell();
-	out.write(indices.data(), indices.size() * sizeof(indices[0]));
+	if(!indices.empty()) {
+		head.offs_indices = out.tell();
+		out.write(indices.data(), indices.size() * sizeof(indices[0]));
+	}
 
 	head.offs_vertices = out.tell();
 	out.write(vertices.data(), vertices.size() * sizeof(vertices[0]));
 
-	head.offs_normals = out.tell();
-	out.write(normals.data(), normals.size() * sizeof(normals[0]));
+	if(!normals.empty()) {
+		head.offs_normals = out.tell();
+		out.write(normals.data(), normals.size() * sizeof(normals[0]));
+	}
 
-	head.offs_tangents = out.tell();
-	out.write(tangents.data(), tangents.size() * sizeof(tangents[0]));
+	if(!tangents.empty()) {
+		head.offs_tangents = out.tell();
+		out.write(tangents.data(), tangents.size() * sizeof(tangents[0]));
+	}
 
-	head.offs_rgba = out.tell();
+	if(!rgba_channels.empty()) {
+		head.offs_rgba = out.tell();
+	}
 	for (int i = 0; i < rgba_channels.size(); ++i) {
 		const auto& chan = rgba_channels[i];
 		out.write(chan.data(), chan.size() * sizeof(chan[0]));
 	}
 
-	head.offs_uv = out.tell();
+	if(!uv_channels.empty()) {
+		head.offs_uv = out.tell();
+	}
 	for (int i = 0; i < uv_channels.size(); ++i) {
 		const auto& chan = uv_channels[i];
 		out.write(chan.data(), chan.size() * sizeof(chan[0]));
