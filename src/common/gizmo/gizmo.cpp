@@ -24,7 +24,7 @@ GizmoContext*   gizmoCreateContext() {
             VFMT::ColorRGBA_GUID, &ctx->lines.buffer, sizeof(GizmoLineVertex), offsetof(GizmoLineVertex, GizmoLineVertex::color)
         );
         ctx->lines.mesh_desc.setIndexArray(&ctx->lines.index_buffer);
-        ctx->lines.mesh_desc.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_LINES);
+        ctx->lines.mesh_desc.setTopology(GPU_Topology::Lines);
         ctx->lines.mesh_desc.setType(GPU_MESH_DESC_TYPE::LINE);
 
         ctx->lines.renderable.reset(new gpuGeometryRenderable(
@@ -41,7 +41,7 @@ GizmoContext*   gizmoCreateContext() {
             VFMT::ColorRGBA_GUID, &ctx->triangles.buffer, sizeof(GizmoTriVertex), offsetof(GizmoTriVertex, GizmoTriVertex::color)
         );
         ctx->triangles.mesh_desc.setIndexArray(&ctx->triangles.index_buffer);
-        ctx->triangles.mesh_desc.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+        ctx->triangles.mesh_desc.setTopology(GPU_Topology::Triangles);
         ctx->triangles.mesh_desc.setType(GPU_MESH_DESC_TYPE::GIZMO);
 
         ctx->triangles.renderable.reset(new gpuGeometryRenderable(

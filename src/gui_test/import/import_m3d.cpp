@@ -168,7 +168,7 @@ GuiImportM3dWindow::GuiImportM3dWindow(const std::string& path) {
         Mesh3d mesh_ram;
         meshGenerateCheckerPlane(&mesh_ram);
         ref_plane.mesh.setData(&mesh_ram);
-        ref_plane.mesh.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+        ref_plane.mesh.setTopology(GPU_Topology::Triangles);
         ref_plane.mesh.setType(GPU_MESH_DESC_TYPE::GENERIC);
         ref_plane.material = ResourceManager::get()->create<PBRMaterial>("");
         //ref_plane.material->setFragmentExtension(loadResource<gpuShaderSet>("core/shaders/modular/basic.frag"));

@@ -5,6 +5,8 @@
 #include "gpu/gpu_renderable.hpp"
 #include "gpu/gpu_material.hpp"
 #include "resource_manager/resource_manager.hpp"
+#include "gpu/vao/vao_desc.hpp"
+
 
 void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops) {
     for (int i = 0; i < ops.ops.size(); ++i) {
@@ -14,177 +16,6 @@ void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops) {
     }
 }
 
-void gpuBindMeshBinding(const gpuMeshShaderBinding* binding) {
-    glBindVertexArray(binding->vao);
-    //gpuBindMeshBindingDirect(binding);
-}
-void gpuBindMeshBindingDirect(const gpuMeshShaderBinding* binding) {
-    for (auto& a : binding->attribs) {
-        if (!a.buffer) {
-            LOG_ERR("gpuBindMeshBindingDirect: " << VFMT::getAttribDesc(a.guid)->name << " buffer is null");
-            assert(false);
-            continue;
-        }
-        if (a.buffer->getId() == 0) {
-            LOG_ERR("gpuBindMeshBindingDirect: invalid " << VFMT::getAttribDesc(a.guid)->name << " buffer id");
-            assert(false);
-            continue;
-        }
-        if (a.buffer->getSize() == 0) {
-            LOG_WARN("gpuBindMeshBindingDirect: " << VFMT::getAttribDesc(a.guid)->name << " buffer is empty");
-            // NOTE: On first renderable compilation buffers can be empty, which is not an error
-            // Still, would be nice to catch empty buffers before drawing
-            //assert(false);
-            //continue;
-        }
-        GL_CHECK(glEnableVertexAttribArray(a.location));
-        GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, a.buffer->getId()));
-        GL_CHECK(glVertexAttribPointer(
-            a.location, a.count, a.gl_type, a.normalized, a.stride, (void*)a.offset
-        ));
-        if (a.is_instance_array) {
-            glVertexAttribDivisor(a.location, 1);
-        } else {
-            glVertexAttribDivisor(a.location, 0);
-        }
-    }
-    if (binding->index_buffer) {
-        GL_CHECK(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, binding->index_buffer->getId()));
-    }
-}
-void gpuDrawMeshBinding(const gpuMeshShaderBinding* b) {
-    GLenum mode;
-    switch (b->draw_mode) {
-    case MESH_DRAW_POINTS: mode = GL_POINTS; break;
-    case MESH_DRAW_LINES: mode = GL_LINES; break;
-    case MESH_DRAW_LINE_STRIP: mode = GL_LINE_STRIP; break;
-    case MESH_DRAW_LINE_LOOP: mode = GL_LINE_LOOP; break;
-    case MESH_DRAW_TRIANGLES: mode = GL_TRIANGLES; break;
-    case MESH_DRAW_TRIANGLE_STRIP: mode = GL_TRIANGLE_STRIP; break;
-    case MESH_DRAW_TRIANGLE_FAN: mode = GL_TRIANGLE_FAN; break;
-    default: assert(false);
-    };
-    if (b->index_buffer) {
-        GL_CHECK(glDrawElements(mode, b->index_count, GL_UNSIGNED_INT, 0));
-    } else {
-        GL_CHECK(glDrawArrays(mode, 0, b->vertex_count));
-    }
-}
-void gpuDrawMeshBindingInstanced(const gpuMeshShaderBinding* binding, int instance_count) {
-    GLenum mode;
-    switch (binding->draw_mode) {
-    case MESH_DRAW_POINTS: mode = GL_POINTS; break;
-    case MESH_DRAW_LINES: mode = GL_LINES; break;
-    case MESH_DRAW_LINE_STRIP: mode = GL_LINE_STRIP; break;
-    case MESH_DRAW_LINE_LOOP: mode = GL_LINE_LOOP; break;
-    case MESH_DRAW_TRIANGLES: mode = GL_TRIANGLES; break;
-    case MESH_DRAW_TRIANGLE_STRIP: mode = GL_TRIANGLE_STRIP; break;
-    case MESH_DRAW_TRIANGLE_FAN: mode = GL_TRIANGLE_FAN; break;
-    default: assert(false);
-    };
-    if (binding->index_buffer) {
-        glDrawElementsInstanced(mode, binding->index_count, GL_UNSIGNED_INT, 0, instance_count);
-    } else {
-        glDrawArraysInstanced(mode, 0, binding->vertex_count, instance_count);
-    }
-}
-
-
-gpuMeshShaderBinding* gpuCreateMeshShaderBinding(
-    const gpuShaderProgram* prog,
-    const gpuMeshDesc* desc,
-    const gpuInstancingDesc* inst_desc
-) {
-    auto ptr = new gpuMeshShaderBinding;
-    if (!gpuMakeMeshShaderBinding(ptr, prog, desc, inst_desc)) {
-        delete ptr;
-        return 0;
-    }
-    return ptr;
-}
-
-void gpuDestroyMeshShaderBinding(gpuMeshShaderBinding* binding) {
-    delete binding;
-}
-
-bool gpuMakeMeshShaderBinding(
-    gpuMeshShaderBinding* out_binding,
-    const gpuShaderProgram* prog,
-    const gpuMeshDesc* desc,
-    const gpuInstancingDesc* inst_desc
-) {
-    out_binding->attribs.clear();
-
-    if (out_binding->vao) {
-        glDeleteVertexArrays(1, &out_binding->vao);
-    }
-    glGenVertexArrays(1, &out_binding->vao);
-
-    out_binding->index_buffer = desc->getIndexBuffer();
-    for (auto& it : prog->getAttribTable()) {
-        VFMT::GUID attr_guid = it.first;
-        int loc = it.second;
-
-        bool is_instance_array = false;
-        const gpuBuffer* buffer = 0;
-        int stride = 0;
-        int offset = 0;
-        const VFMT::ATTRIB_DESC* attrDesc = attrDesc = VFMT::getAttribDesc(attr_guid);
-        int lcl_attrib_id = desc->getLocalAttribId(attr_guid);
-        int lcl_instance_attrib_id = -1;
-        if (inst_desc) {
-            lcl_instance_attrib_id = inst_desc->getLocalInstanceAttribId(attr_guid);
-        }
-        if (lcl_attrib_id >= 0) {
-            auto& dsc = desc->getLocalAttribDesc(lcl_attrib_id);
-            buffer = dsc.buffer;
-            stride = dsc.stride;
-            offset = dsc.offset;
-        } else if (inst_desc && lcl_instance_attrib_id >= 0) {
-            auto& dsc = inst_desc->getLocalInstanceAttribDesc(lcl_instance_attrib_id);
-            buffer = dsc.buffer;
-            stride = dsc.stride;
-            offset = dsc.offset;
-            is_instance_array = true;
-        } else {
-            LOG_WARN("gpuMeshDesc or gpuInstancingDesc missing an attribute required by the shader program: " << VFMT::guidToString(attr_guid));
-            continue;
-        }   
-
-        gpuAttribBinding binding = { 0 };
-        binding.guid = attr_guid;
-        binding.buffer = buffer;
-        binding.location = loc;
-        binding.count = attrDesc->count;
-        binding.gl_type = attrDesc->gl_type;
-        binding.normalized = attrDesc->normalized;
-        binding.stride = stride;
-        binding.offset = offset;
-        binding.is_instance_array = is_instance_array;
-        {
-            auto desc = VFMT::getAttribDesc(attr_guid);
-            //LOG("Program attrib loc " << loc << ": " << attrDesc->name);
-        }
-        out_binding->attribs.push_back(binding);
-    }
-    std::sort(out_binding->attribs.begin(), out_binding->attribs.end(), [](const gpuAttribBinding& a, const gpuAttribBinding& b)->bool {
-        return a.location < b.location;
-    });
-
-    out_binding->index_count = 0;
-    if (desc->hasIndexArray()) {
-        out_binding->index_count = desc->getIndexCount();
-    }
-    out_binding->vertex_count = desc->getVertexCount();
-    out_binding->draw_mode = desc->draw_mode;
-
-    glBindVertexArray(out_binding->vao);
-    gpuBindMeshBindingDirect(out_binding);
-    glBindVertexArray(0);
-    return true;
-}
-
-#include "gpu/vao/vao_desc.hpp"
 bool gpuMakeVaoDesc(
     const gpuShaderProgram* prog, const gpuMeshVtxDesc& mesh_desc,
     gpuVAO_Desc& vao_desc, gpuMeshBindOps& bind_ops
@@ -525,8 +356,6 @@ bool gpuCompileRenderablePasses(
 
     for (int i = 0; i < binding->pass_array.size(); ++i) {
         auto& compiled_pass_data = binding->pass_array[i];
-        gpuMakeMeshShaderBinding(&compiled_pass_data.binding, compiled_pass_data.prog.get(), mesh_desc, inst_desc);
-
         auto prog = compiled_pass_data.prog.get();
         gpuVAO_Desc vao_desc = {};
         gpuMakeVaoDesc(prog, *mesh_desc->getView()->format, vao_desc, compiled_pass_data.bind_ops);
@@ -534,6 +363,7 @@ bool gpuCompileRenderablePasses(
             gpuMakeVaoDesc(prog, *inst_desc->getView()->format, vao_desc, compiled_pass_data.inst_bind_ops);
         }
         compiled_pass_data.vao = gpuGetDevice()->getVaoPool()->acquire(vao_desc);
+        compiled_pass_data.topology = mesh_desc->topology;
     }
 
     return true;

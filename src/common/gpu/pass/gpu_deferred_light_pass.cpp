@@ -70,7 +70,7 @@ void gpuDeferredLightPass::gpuDrawShadowCubeMap(gpuPassInstance* inst, gpuRender
             cmd.renderable->bindSamplerOverrides(cmd.renderable_pass_id);
             cmd.renderable->bindUniformBuffers();
             cmd.renderable->uploadUniforms(cmd.renderable_pass_id);
-
+            /*
             auto binding = &cmd.rdr_pass->binding;
             if (cmd.instance_count > 0) { // TODO: possible instance count mismatch in cmd
                 gpuBindMeshBinding(binding);
@@ -78,7 +78,7 @@ void gpuDeferredLightPass::gpuDrawShadowCubeMap(gpuPassInstance* inst, gpuRender
             } else {
                 gpuBindMeshBinding(binding);
                 gpuDrawMeshBinding(binding);
-            }
+            }*/
         }
     }
 

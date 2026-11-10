@@ -81,7 +81,7 @@ void gpuText::commit(float max_width, float scale) {
     rgb_buf.setArrayData(colors.data(), colors.size() * sizeof(colors[0]));
     text_uv_lookup_buf.setArrayData(uv_lookup.data(), uv_lookup.size() * sizeof(uv_lookup[0]));
 
-    mesh_desc.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+    mesh_desc.setTopology(GPU_Topology::Triangles);
     mesh_desc.setAttribArray(VFMT::Position_GUID, &vertices_buf);
     mesh_desc.setAttribArray(VFMT::UV_GUID, &uv_buf);
     mesh_desc.setAttribArray(VFMT::ColorRGB_GUID, &rgb_buf);

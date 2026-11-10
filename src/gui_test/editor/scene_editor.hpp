@@ -335,7 +335,7 @@ public:
             Mesh3d mesh_ram;
             meshGenerateGrid(&mesh_ram, 160, 160, 160);
             mesh.setData(&mesh_ram);
-            mesh.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_LINES);
+            mesh.setTopology(GPU_Topology::Lines);
             mesh.setType(GPU_MESH_DESC_TYPE::LINE);
             renderable.reset(new gpuGeometryRenderable(nullptr, mesh.getMeshDesc(), 0, "Grid"));
             renderable->setTransform(gfxm::mat4(1.f));
@@ -346,7 +346,7 @@ public:
             meshGenerateCube(&mesh_ram);
             mesh2.setData(&mesh_ram);
             mesh2.setType(GPU_MESH_DESC_TYPE::GENERIC);
-            mesh2.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+            mesh2.setTopology(GPU_Topology::Triangles);
             material2 = loadResource<gpuMaterial>("materials/default3");
             renderable2.reset(new gpuGeometryRenderable(material2.get(), mesh2.getMeshDesc(), 0, "MyCube"));
             renderable2->setTransform(gfxm::mat4(1.f));

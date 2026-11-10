@@ -44,7 +44,7 @@ static struct MeshData {
         }
 
         mesh->setData(&m3d);
-        mesh->setDrawMode(MESH_DRAW_TRIANGLES);
+        mesh->setTopology(GPU_Topology::Triangles);
     }
 };
 static auto readMeshData = [](Skeleton* skl, const aiMesh* ai_mesh, MeshData* out) {

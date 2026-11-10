@@ -39,7 +39,6 @@
 #include "controllers/marble_controller.hpp"
 #include "world/actors/projectile.hpp"
 
-#include "game_ui/game_ui.hpp"
 #include "csg/csg.hpp"
 
 #include "experimental/hl2/hl2_bsp.hpp"

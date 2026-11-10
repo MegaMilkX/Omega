@@ -73,7 +73,7 @@ gpuMesh* gpuSharedResources::getDecalUnitCube() {
         
         mesh_decal_cube.reset(new gpuMesh);
         mesh_decal_cube->setData(&m3d);
-        mesh_decal_cube->setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+        mesh_decal_cube->setTopology(GPU_Topology::Triangles);
         mesh_decal_cube->setType(GPU_MESH_DESC_TYPE::DECAL);
     }
     return mesh_decal_cube.get();
@@ -95,7 +95,7 @@ gpuMesh* gpuSharedResources::getQuad() {
         mesh3d.setAttribArray(VFMT::UV_GUID, uvs, sizeof(uvs));
         
         mesh_quad->setData(&mesh3d, GPU_MESH_DESC_TYPE::SPRITE);
-        mesh_quad->setDrawMode(MESH_DRAW_TRIANGLE_STRIP);        
+        mesh_quad->setTopology(GPU_Topology::TriangleStrip);        
     }
     return mesh_quad.get();
 }

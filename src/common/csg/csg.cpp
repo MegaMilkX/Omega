@@ -31,7 +31,6 @@ struct csgData {
         gpuBuffer uv_buffer;
         gpuBuffer index_buffer;
         std::unique_ptr<gpuMeshDesc> mesh_desc;
-        gpuMeshShaderBinding mesh_binding;
     };
     std::vector<std::unique_ptr<Mesh>> meshes;
 
@@ -39,12 +38,10 @@ struct csgData {
 
     struct {
         std::unique_ptr<gpuBuffer> vertex_buffer;
-        gpuMeshShaderBinding mesh_binding;
         std::vector<gfxm::vec3> points;
     } point;
     struct {
         std::unique_ptr<gpuBuffer> vertex_buffer;
-        gpuMeshShaderBinding mesh_binding;
     } lines;
 };
 static csgData* csg_data = 0;

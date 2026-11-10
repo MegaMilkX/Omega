@@ -238,7 +238,7 @@ struct ParticleEmitterTest {
         meshDesc.setAttribArray(VFMT::Position_GUID, &vertexBuffer);
         meshDesc.setAttribArray(VFMT::UV_GUID, &uvBuffer);
         meshDesc.setVertexCount(4);
-        meshDesc.setDrawMode(MESH_DRAW_TRIANGLE_STRIP);
+        meshDesc.setTopology(GPU_Topology::TriangleStrip);
         meshDesc.setType(GPU_MESH_DESC_TYPE::SPRITE);
 
         mat = loadResource<gpuMaterial>("materials/particle_bezier");

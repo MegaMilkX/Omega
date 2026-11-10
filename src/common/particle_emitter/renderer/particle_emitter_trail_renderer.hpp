@@ -165,7 +165,7 @@ public:
         //prog = resGet<gpuShaderProgram>("shaders/trail_instanced.glsl");
         meshDesc.setAttribArray(VFMT::Position_GUID, &vertexBuffer);
         meshDesc.setVertexCount(vertices.size());
-        meshDesc.setDrawMode(MESH_DRAW_TRIANGLE_STRIP);
+        meshDesc.setTopology(GPU_Topology::TriangleStrip);
         meshDesc.setType(GPU_MESH_DESC_TYPE::GENERIC);
 
         mat = loadResource<gpuMaterial>("materials/trail");

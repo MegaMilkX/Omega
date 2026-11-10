@@ -1724,7 +1724,7 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
 
         mesh.reset(new gpuMesh);
         mesh->setData(&mesh3d);
-        mesh->setDrawMode(MESH_DRAW_TRIANGLES);
+        mesh->setTopology(GPU_Topology::Triangles);
         mesh->setType(GPU_MESH_DESC_TYPE::GENERIC);
 
         std::string matpath = MKSTR("experimental/hl2/materials/" << face_set.material_name << ".vmt");

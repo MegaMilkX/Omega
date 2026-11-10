@@ -1075,7 +1075,7 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
             cpu_mesh.setIndexArray((uint32_t*)vtxmesh.indices.data(), vtxmesh.indices.size() * sizeof(uint32_t));
             
             gpu_mesh->setData(&cpu_mesh);
-            gpu_mesh->setDrawMode(MESH_DRAW_TRIANGLES);
+            gpu_mesh->setTopology(GPU_Topology::Triangles);
             gpu_mesh->setType(GPU_MESH_DESC_TYPE::GENERIC);
 
             StaticModelPart part;
@@ -1107,7 +1107,7 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
             mesh->mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &out_model->binormal_buffer, 0, 0);
             mesh->mesh_desc.setAttribArray(VFMT::ColorRGB_GUID, &out_model->color_buffer, 0, 0);
             mesh->mesh_desc.setIndexArray(&mesh->index_buffer);
-            mesh->mesh_desc.setDrawMode(MESH_DRAW_TRIANGLES);
+            mesh->mesh_desc.setTopology(GPU_Topology::Triangles);
             mesh->mesh_desc.setType(GPU_MESH_DESC_TYPE::GENERIC);
 
             mesh->material = out_model->materials[vtxmesh.materialIdx];

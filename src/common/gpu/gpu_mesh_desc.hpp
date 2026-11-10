@@ -8,6 +8,7 @@
 #include "log/log.hpp"
 #include "gpu/gpu_types.hpp"
 #include "gpu/types.hpp"
+#include "gpu/draw_state_types.hpp"
 #include "gpu/vertex_format.hpp"
 #include "gpu_buffer.hpp"
 #include "gpu/intermediate_renderable_context.hpp"
@@ -28,7 +29,7 @@ public:
         int offset;
     };
 
-    MESH_DRAW_MODE draw_mode = MESH_DRAW_TRIANGLES;
+    GPU_Topology topology = GPU_Topology::Triangles;
     GPU_MESH_DESC_TYPE mesh_type = GPU_MESH_DESC_TYPE::NONE;
 private:
     std::vector<AttribDesc> attribs;
@@ -161,8 +162,8 @@ public:
         index_count = index_array->getSize() / sizeof(uint32_t);
     }
 
-    void setDrawMode(MESH_DRAW_MODE mode) {
-        draw_mode = mode;
+    void setTopology(GPU_Topology t) {
+        topology = t;
     }
 
     bool hasIndexArray() const {

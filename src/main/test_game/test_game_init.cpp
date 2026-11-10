@@ -46,8 +46,6 @@
 #include "collider/box_collider.hpp"
 #include "particle_emitter/shape/torus_particle_emitter_shape.hpp"
 
-#include "game_ui/game_ui.hpp"
-
 #include "gui/gui.hpp"
 
 
@@ -296,7 +294,6 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
     playerAdd(primary_player.get());
     playerSetPrimary(primary_player.get());
 
-    gameuiInit();
     /*
     gpuGetPipeline()->enableTechnique("Skybox", false);
     gpuGetPipeline()->enableTechnique("Posteffects/MotionBlur", false);

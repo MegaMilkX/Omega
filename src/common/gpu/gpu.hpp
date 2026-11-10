@@ -33,12 +33,6 @@ void gpuDraw(
     gpuRenderBucket* bucket, gpuRenderTarget* target,
     const DRAW_PARAMS& params
 );
-void gpuDrawLightmapSample(
-    gpuMeshShaderBinding** bindings, int count, const DRAW_PARAMS& params
-);
-void gpuDrawUVWires(
-    gpuMeshShaderBinding** bindings, int count, const DRAW_PARAMS& params
-);
 void gpuDrawFullscreenTriangle();
 void gpuDrawCubeMapCube();
 void gpuDrawTextureToDefaultFrameBuffer(

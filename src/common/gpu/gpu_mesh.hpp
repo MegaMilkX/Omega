@@ -80,8 +80,8 @@ public:
         mesh_desc.mesh_type = type;
     }
 
-    void setDrawMode(MESH_DRAW_MODE mode) {
-        mesh_desc.draw_mode = mode;
+    void setTopology(GPU_Topology t) {
+        mesh_desc.topology = t;
     }
 
     const gpuBuffer* getIndexBuffer() const {

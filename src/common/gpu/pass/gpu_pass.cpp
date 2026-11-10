@@ -45,6 +45,7 @@ void gpuPass::drawCommands(gpuRenderTarget* target, gpuRenderBucket* bucket, pip
             last_state_id = cmd.state_id;
         }
 
+        // TODO: Overrides should be packable into the sampler set and this should be unnecessary
         cmd.renderable->bindSamplerOverrides(cmd.renderable_pass_id);
         cmd.renderable->bindUniformBuffers();
         if (cmd.renderable->getMaterial()) {
@@ -53,7 +54,6 @@ void gpuPass::drawCommands(gpuRenderTarget* target, gpuRenderBucket* bucket, pip
         cmd.renderable->uploadUniforms(cmd.renderable_pass_id);
 
         auto rdr_pass = cmd.rdr_pass;
-        auto binding = rdr_pass->binding;
 
         if(last_vao != rdr_pass->vao) {
             glBindVertexArray(rdr_pass->vao);
@@ -73,18 +73,7 @@ void gpuPass::drawCommands(gpuRenderTarget* target, gpuRenderBucket* bucket, pip
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, view->index_stream.buf);
         }
 
-        GLenum mode = GL_TRIANGLES;
-        switch (binding.draw_mode) {
-        case MESH_DRAW_POINTS: mode = GL_POINTS; break;
-        case MESH_DRAW_LINES: mode = GL_LINES; break;
-        case MESH_DRAW_LINE_STRIP: mode = GL_LINE_STRIP; break;
-        case MESH_DRAW_LINE_LOOP: mode = GL_LINE_LOOP; break;
-        case MESH_DRAW_TRIANGLES: mode = GL_TRIANGLES; break;
-        case MESH_DRAW_TRIANGLE_STRIP: mode = GL_TRIANGLE_STRIP; break;
-        case MESH_DRAW_TRIANGLE_FAN: mode = GL_TRIANGLE_FAN; break;
-        default: assert(false);
-        };
-
+        GLenum mode = GPU_TopologyToGL(rdr_pass->topology);
         if (instanced) { // TODO: possible instance count mismatch in cmd
             if (indexed) {
                 glDrawElementsInstanced(mode, view->count, GL_UNSIGNED_INT, 0, cmd.instance_count);

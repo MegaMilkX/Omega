@@ -14,7 +14,7 @@ class TorusKnotMesh : public Mesh {
         Mesh3d mesh3d;
         meshGenerateTorusKnot(&mesh3d, u_segments, v_segments, pipe_radius, p, q);
         gpu_mesh.setData(&mesh3d, GPU_MESH_DESC_TYPE::GENERIC);
-        gpu_mesh.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLE_STRIP);
+        gpu_mesh.setTopology(GPU_Topology::TriangleStrip);
     }
 public:
     TYPE_ENABLE();

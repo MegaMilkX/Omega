@@ -1,8 +1,6 @@
 
 #include "test_game.hpp"
 
-void TestGameInstance::onCleanup() {
-    gameuiCleanup();
-    
+void TestGameInstance::onCleanup() {    
     world.reset();
 }

@@ -142,7 +142,7 @@ class GuiCsgWindow : public GuiWindow {
         ref_image->mesh_desc->setAttribArray(VFMT::Position_GUID, &ref_image->vertex_buffer, 0);
         ref_image->mesh_desc->setAttribArray(VFMT::UV_GUID, &ref_image->uv_buffer, 0);
         ref_image->mesh_desc->setVertexCount(6);
-        ref_image->mesh_desc->setDrawMode(MESH_DRAW_TRIANGLES);
+        ref_image->mesh_desc->setTopology(GPU_Topology::Triangles);
 
         ref_image->material.reset_acquire();
         auto pass = ref_image->material->addPass("Overlay");
@@ -576,7 +576,7 @@ public:
         RHSHARED<gpuMesh> gpu_mesh;
         gpu_mesh.reset_acquire();
         gpu_mesh->setData(&cpu_mesh);
-        gpu_mesh->setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+        gpu_mesh->setTopology(GPU_Topology::Triangles);
 
         {
             auto mesh_component = model->addComponent<sklmMeshComponent>(MKSTR(mesh_idx).c_str());
@@ -767,7 +767,7 @@ public:
                 display_mesh->lm_indices = mesh->indices;
 
                 display_mesh->mesh_desc.reset(new gpuMeshDesc);
-                display_mesh->mesh_desc->setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+                display_mesh->mesh_desc->setTopology(GPU_Topology::Triangles);
                 display_mesh->mesh_desc->setAttribArray(VFMT::Position_GUID, &display_mesh->vertex_buffer, 0);
                 display_mesh->mesh_desc->setAttribArray(VFMT::Normal_GUID, &display_mesh->normal_buffer, 0);
                 display_mesh->mesh_desc->setAttribArray(VFMT::Tangent_GUID, &display_mesh->tangent_buffer, 0);
@@ -1123,7 +1123,7 @@ public:
             RHSHARED<gpuMesh> gpu_mesh;
             gpu_mesh.reset_acquire();
             gpu_mesh->setData(&cpu_mesh);
-            gpu_mesh->setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+            gpu_mesh->setTopology(GPU_Topology::Triangles);
 
             RHSHARED<SkeletalModel> model;
             model.reset_acquire();
@@ -1206,7 +1206,7 @@ public:
             RHSHARED<gpuMesh> gpu_mesh;
             gpu_mesh.reset_acquire();
             gpu_mesh->setData(&cpu_mesh);
-            gpu_mesh->setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLES);
+            gpu_mesh->setTopology(GPU_Topology::Triangles);
 
             auto mesh_component = model->addComponent<sklmMeshComponent>(MKSTR("csg_" << (int)kv.first).c_str());
             mesh_component->bone_name = "Root";
