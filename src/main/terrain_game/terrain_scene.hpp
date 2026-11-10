@@ -7,6 +7,7 @@
 #include "gpu/gpu.hpp"
 #include "gpu/param_block/transform_block.hpp"
 #include "m3d/m3d_model.hpp"
+#include "gpu/surface_mesh.hpp"
 #include "gpu/default_instancing_desc.hpp"
 
 // TESTING
@@ -46,7 +47,7 @@ class TerrainScene : public IScene, public IVisibilityProvider {
         std::vector<std::unique_ptr<Subset>> subsets;
     };
     struct Sector {
-        gpuMesh terrain_mesh;
+        gpuSurfaceMesh terrain_mesh; // TODO: replace with gpuTerrainMesh
         gpuRenderable terrain_renderable;
         phyHeightfieldShape heightfield_shape;
         phyRigidBody terrain_body;

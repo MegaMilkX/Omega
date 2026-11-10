@@ -28,7 +28,7 @@ void sklmMeshComponent::reflect() {
             rtti::deserializeJson(j["bone_name"], o->bone_name);
             rtti::deserializeJson(j["mesh"], o->mesh);
             if (o->mesh) {
-                const_cast<gpuMeshDesc*>(o->mesh->getMeshDesc())->mesh_type = GPU_MESH_DESC_TYPE::GENERIC;
+                const_cast<gpuMeshDesc*>(o->mesh->getMeshDesc())->setType(GPU_MESH_DESC_TYPE::GENERIC);
             }
             //o->material = resGet<gpuMaterial>("materials/default.mat");
             rtti::deserializeJson(j["material"], o->material);

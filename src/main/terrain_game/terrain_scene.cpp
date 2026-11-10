@@ -297,13 +297,12 @@ void TerrainScene::makeSector(
     mesh3d.setAttribArray(VFMT::ColorRGB_GUID, colors.data(), colors.size() * sizeof(colors[0]));
     mesh3d.setIndexArray(indices.data(), indices.size() * sizeof(indices[0]));
     sector.terrain_mesh.setData(&mesh3d);
-    sector.terrain_mesh.setType(GPU_MESH_DESC_TYPE::GENERIC);
 
     auto transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
     transform_block->setTransform(gfxm::translate(gfxm::mat4(1.f), gfxm::vec3(offset.x, 0, offset.y)), false);
     sector.terrain_renderable.attachParamBlock(transform_block);
     sector.terrain_renderable.setMaterial(terrain_material.get());
-    sector.terrain_renderable.setMeshDesc(sector.terrain_mesh.getMeshDesc());
+    sector.terrain_renderable.setMeshDesc(&sector.terrain_mesh);
     sector.terrain_renderable.setRole(GPU_Role_Geometry);
     sector.terrain_renderable.compile();
 

@@ -29,7 +29,7 @@ gpuRenderable::~gpuRenderable() {
 }
 
 void gpuRenderable::clear() {
-    mesh_desc = nullptr;
+    mesh = nullptr;
     material = nullptr;
     instancing_desc = nullptr;
     material_version = -1;
@@ -216,11 +216,11 @@ void gpuRenderable::compile() {
     timer_.start();
     //
     compiled_desc.reset(new gpuCompiledRenderableDesc);
-    if (!mesh_desc) {
+    if (!mesh) {
         return;
     }
 
-    gpuCompileRenderablePasses(compiled_desc.get(), this, material, mesh_desc, instancing_desc);
+    gpuCompileRenderablePasses(compiled_desc.get(), this, material, mesh, instancing_desc);
 
     //
     auto pipeline = gpuGetPipeline();

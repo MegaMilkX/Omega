@@ -135,12 +135,12 @@ static void resolveMaterialParams(GPU_INTERMEDIATE_PASS_DESC* pass, const gpuMat
     pass->blend_mode = blending;
     pass->draw_flags = draw_flags;
 }
-void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshDesc* mesh_desc, const gpuMaterial* mat) {
-    if (!mesh_desc) {
+void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshBase* mesh, const gpuMaterial* mat) {
+    if (!mesh) {
         return;
     }
 
-    GPU_RenderDomain domain = meshDescTypeToRenderDomain(mesh_desc->mesh_type);
+    GPU_RenderDomain domain = meshDescTypeToRenderDomain(mesh->getType());
     PassResolution reso = {};
     if (!getDefaultPassResolution(domain, reso)) {
         reso = error_pass_resolution;
@@ -201,15 +201,21 @@ void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshDe
     }
 }
 
+static void applyMeshTypeShaders(GPU_MESH_DESC_TYPE t, GPU_INTERMEDIATE_PASS_DESC& pass) {
+    auto res = gpuGetDevice()->getSharedResources();
+    pass.attrib_vertex_shaders   = res->getAttribVertexShader(t);
+    pass.attrib_geometry_shaders = res->getAttribGeometryShader(t);
+    pass.attrib_fragment_shaders = res->getAttribFragmentShader(t);
+}
 
 bool gpuCompileRenderablePasses(
     gpuCompiledRenderableDesc* binding,
     const gpuRenderable* renderable,
     const gpuMaterial* material,
-    const gpuMeshDesc* mesh_desc,
+    const gpuMeshBase* mesh,
     const gpuInstancingDesc* inst_desc
 ) {
-    assert(mesh_desc);
+    assert(mesh);
     binding->pass_array.clear();
 
     GPU_INTERMEDIATE_RENDERABLE_CONTEXT ctx;
@@ -220,7 +226,7 @@ bool gpuCompileRenderablePasses(
     }
     
     //gpuGetPipeline()->resolveRenderableRole(role, ctx, material);
-    resolveRenderable(ctx, mesh_desc, material);
+    resolveRenderable(ctx, mesh, material);
 
     for (int i = 0; i < GPU_EFFECT_COUNT; ++i) {
         auto e_tpl = static_cast<GPU_Effect>(i);
@@ -242,8 +248,9 @@ bool gpuCompileRenderablePasses(
             int_pass->base_shaders.push_back(base_shader_set.get());
         }
 
-        mesh_desc->apply(*int_pass);
+        applyMeshTypeShaders(mesh->getType(), *int_pass);
         if (inst_desc) {
+            // TODO: remove gpuInstancingDesc::apply as you did with mesh desc
             inst_desc->apply(*int_pass);
         }
         if (!int_pass->to_world_vertex_shaders) {
@@ -358,12 +365,12 @@ bool gpuCompileRenderablePasses(
         auto& compiled_pass_data = binding->pass_array[i];
         auto prog = compiled_pass_data.prog.get();
         gpuVAO_Desc vao_desc = {};
-        gpuMakeVaoDesc(prog, *mesh_desc->getView()->format, vao_desc, compiled_pass_data.bind_ops);
+        gpuMakeVaoDesc(prog, *mesh->getView()->format, vao_desc, compiled_pass_data.bind_ops);
         if (inst_desc) {
             gpuMakeVaoDesc(prog, *inst_desc->getView()->format, vao_desc, compiled_pass_data.inst_bind_ops);
         }
         compiled_pass_data.vao = gpuGetDevice()->getVaoPool()->acquire(vao_desc);
-        compiled_pass_data.topology = mesh_desc->topology;
+        compiled_pass_data.topology = mesh->getTopology();
     }
 
     return true;

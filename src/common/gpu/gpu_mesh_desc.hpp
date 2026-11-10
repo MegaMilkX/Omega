@@ -17,10 +17,9 @@
 
 #include "gpu/shader_set.hpp"
 
-#include "gpu/mesh_view.hpp"
+#include "gpu/mesh_base.hpp"
 
-
-class gpuMeshDesc {
+class gpuMeshDesc : public gpuMeshBase {
 public:
     struct AttribDesc {
         VFMT::GUID guid;
@@ -28,15 +27,14 @@ public:
         int stride;
         int offset;
     };
-
-    GPU_Topology topology = GPU_Topology::Triangles;
-    GPU_MESH_DESC_TYPE mesh_type = GPU_MESH_DESC_TYPE::NONE;
 private:
     std::vector<AttribDesc> attribs;
     const gpuBuffer* index_array = 0;
     int index_count     = 0;
     int vertex_count    = 0;
     // ===================
+    GPU_Topology topology = GPU_Topology::Triangles;
+    GPU_MESH_DESC_TYPE mesh_type = GPU_MESH_DESC_TYPE::NONE;
     mutable gpuMeshVtxDesc vtx_desc;
     mutable gpuMeshView view;
     mutable bool is_view_dirty = true;
@@ -104,6 +102,19 @@ private:
 public:
     virtual ~gpuMeshDesc() {}
 
+    const gpuMeshView* getView() const override {
+        if (is_view_dirty) {
+            updateView();
+        }
+        return &view;
+    }
+    GPU_MESH_DESC_TYPE getType() const override {
+        return mesh_type;
+    }
+    GPU_Topology getTopology() const override {
+        return topology;
+    }
+
     void clear() {
         vertex_count = 0;
         index_count = 0;
@@ -119,13 +130,6 @@ public:
     void setIndexCount(int index_count) {
         is_view_dirty = true;
         this->index_count = index_count;
-    }
-
-    const gpuMeshView* getView() const {
-        if (is_view_dirty) {
-            updateView();
-        }
-        return &view;
     }
 
     void setAttribArray(VFMT::GUID attrib_guid, const gpuBuffer* buffer, int stride = 0, int offset = 0) {
@@ -247,8 +251,6 @@ public:
         }
         LOG("Conversion done.");
     }
-
-    void apply(GPU_INTERMEDIATE_PASS_DESC& pass) const;
 };
 
 

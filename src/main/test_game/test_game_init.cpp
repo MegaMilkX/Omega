@@ -525,10 +525,10 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
     Mesh3d mesh_sph;
     //meshGenerateVoxelField(&mesh_sph, 0,0,0);
     meshGenerateSphereCubic(&mesh_sph, 0.5f, 10);
-    mesh.setData(&mesh_ram, GPU_MESH_DESC_TYPE::GENERIC);
+    surf_mesh.setData(&mesh_ram);
     //mesh.setDrawMode(MESH_DRAW_MODE::MESH_DRAW_TRIANGLE_STRIP);
-    mesh_sphere.setData(&mesh_sph, GPU_MESH_DESC_TYPE::GENERIC);
-    gpu_mesh_plane.setData(&mesh_plane, GPU_MESH_DESC_TYPE::GENERIC);
+    mesh_sphere.setData(&mesh_sph);
+    gpu_mesh_plane.setData(&mesh_plane);
     
     material_instancing     = loadResource<gpuMaterial>("materials/instancing");
     material                = loadResource<gpuMaterial>("materials/default");
@@ -885,18 +885,18 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
     }
     instancing_desc.setArray(instances, TEST_INSTANCE_COUNT);
     renderable.reset(
-        new gpuGeoRenderable(material_instancing.get(), mesh_sphere.getMeshDesc(), &instancing_desc)
+        new gpuGeoRenderable(material_instancing.get(), &mesh_sphere, &instancing_desc)
     );
 
-    renderable2.reset(new gpuGeoRenderable(material3.get(), mesh.getMeshDesc(), 0, "MyCube"));
-    renderable_plane.reset(new gpuGeoRenderable(material_color.get(), gpu_mesh_plane.getMeshDesc()));
-    renderable_sphere.reset(new gpuGeoRenderable(material3.get(), mesh_sphere.getMeshDesc(), 0, "Sphere"));
-    renderable_parallax.reset(new gpuGeoRenderable(material_parallax.get(), mesh.getMeshDesc(), 0, "Parallax"));
+    renderable2.reset(new gpuGeoRenderable(material3.get(), &surf_mesh, 0, "MyCube"));
+    renderable_plane.reset(new gpuGeoRenderable(material_color.get(), &gpu_mesh_plane));
+    renderable_sphere.reset(new gpuGeoRenderable(material3.get(), &mesh_sphere, 0, "Sphere"));
+    renderable_parallax.reset(new gpuGeoRenderable(material_parallax.get(), &surf_mesh, 0, "Parallax"));
 
     {
         auto rdr = new gpuGeoRenderable();
         rdr->setMaterial(material_modular.get());
-        rdr->setMeshDesc(mesh.getMeshDesc());
+        rdr->setMeshDesc(&surf_mesh);
         rdr->enableEffect(GPU_Effect_Outline);
         rdr->dbg_name = "CompositeShaderTest";
         rdr->dbg_billboard = true;

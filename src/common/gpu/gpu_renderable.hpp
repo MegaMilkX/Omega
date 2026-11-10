@@ -78,7 +78,7 @@ public:
 
 private:
           gpuMaterial*              material        = nullptr;
-    const gpuMeshDesc*              mesh_desc       = nullptr;
+    const gpuMeshBase*              mesh            = nullptr;
     const gpuInstancingDesc*        instancing_desc = nullptr;
     
     gfxm::vec3 sort_hint; // Used to sort render commands only
@@ -99,11 +99,8 @@ public:
     gpuRenderable(gpuRenderable&&) noexcept = default;
     gpuRenderable& operator=(const gpuRenderable&) = delete;
     gpuRenderable& operator=(gpuRenderable&&) noexcept = default;
-    gpuRenderable(gpuMaterial* mat, const gpuMeshDesc* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname")
-    : dbg_name(dbg_name) {
-        material = mat;
-        mesh_desc = mesh;
-        instancing_desc = instancing;
+    gpuRenderable(gpuMaterial* mat, const gpuMeshBase* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname")
+    : material(mat), mesh(mesh), instancing_desc(instancing), dbg_name(dbg_name) {
         compile();
     }
     virtual ~gpuRenderable();
@@ -141,13 +138,13 @@ public:
     void setMat4(const char* name, const gfxm::mat4& value);
 
     bool isInstanced() const {
-        return mesh_desc && instancing_desc;
+        return mesh && instancing_desc;
     }
     const gpuMaterial* getMaterial() const {
         return material;
     }
-    const gpuMeshDesc* getMeshDesc() const {
-        return mesh_desc;
+    const gpuMeshBase* getMeshDesc() const {
+        return mesh;
     }
     const gpuInstancingDesc* getInstancingDesc() const {
         return instancing_desc;
@@ -159,8 +156,8 @@ public:
         material_version = -1;
         return *this;
     }
-    gpuRenderable& setMeshDesc(const gpuMeshDesc* mesh) {
-        this->mesh_desc = mesh;
+    gpuRenderable& setMeshDesc(const gpuMeshBase* m) {
+        mesh = m;
         return *this;
     }
     gpuRenderable& setInstancingDesc(const gpuInstancingDesc* instancing) {

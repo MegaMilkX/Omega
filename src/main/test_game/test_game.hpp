@@ -6,6 +6,7 @@
 
 #include "gpu/gpu_pipeline.hpp"
 #include "gpu/gpu_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
 #include "gpu/gpu_material.hpp"
 #include "gpu/gpu_renderable.hpp"
 
@@ -83,9 +84,9 @@ class TestGameInstance : public IGameInstance {
     //std::unique_ptr<Camera3dThirdPerson> cam;
     //std::unique_ptr<playerControllerFps> playerFps;
     
-    gpuMesh mesh;
-    gpuMesh mesh_sphere;
-    gpuMesh gpu_mesh_plane;
+    gpuSurfaceMesh surf_mesh;
+    gpuSurfaceMesh mesh_sphere;
+    gpuSurfaceMesh gpu_mesh_plane;
 
     gpuDefaultInstancingDesc   instancing_desc;
     gpuDefaultInstancingDesc::Instance instances[TEST_INSTANCE_COUNT];

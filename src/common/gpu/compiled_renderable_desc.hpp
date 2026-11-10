@@ -45,7 +45,7 @@ bool gpuCompileRenderablePasses(
     gpuCompiledRenderableDesc* binding,
     const gpuRenderable* renderable,
     const gpuMaterial* material,
-    const gpuMeshDesc* mesh_desc,
+    const gpuMeshBase* mesh,
     const gpuInstancingDesc* inst_desc = 0
 );
 

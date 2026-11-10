@@ -55,7 +55,7 @@ public:
             size_t size = mesh->getIndexArraySize();
             setIndexArray(data, size);
         }
-        mesh_desc.mesh_type = desc_type;
+        mesh_desc.setType(desc_type);
         //LOG("Mesh3d to gpuMesh done");
     }
     void getData(Mesh3d* out_mesh) {
@@ -63,11 +63,11 @@ public:
     }
 
     void setType(GPU_MESH_DESC_TYPE type) {
-        mesh_desc.mesh_type = type;
+        mesh_desc.setType(type);
     }
 
     void setTopology(GPU_Topology t) {
-        mesh_desc.topology = t;
+        mesh_desc.setTopology(t);
     }
 
     const gpuBuffer* getIndexBuffer() const {
