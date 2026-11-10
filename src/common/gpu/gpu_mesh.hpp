@@ -9,20 +9,6 @@
 #include "gpu/vertex_format.hpp"
 #include "reflection/reflection.hpp"
 
-// TODO
-class gpuVertexBuffers {
-    std::vector<std::unique_ptr<gpuBuffer>> buffers;
-    gpuMeshDesc                             mesh_desc;
-public:
-    gpuVertexBuffers() {}
-    virtual ~gpuVertexBuffers() {}
-
-    const gpuMeshDesc* getMeshDesc() const { return &mesh_desc; }
-
-
-};
-// TODO
-
 
 class gpuMesh {
     std::vector<gpuBuffer*> buffers;
