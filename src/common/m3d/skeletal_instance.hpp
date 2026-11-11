@@ -1,7 +1,7 @@
 #pragma once
 
 #include "m3d/m3d_model.hpp"
-#include "gpu/skinning/skin_instance.hpp"
+#include "gpu/skin_mesh.hpp"
 #include "gpu/gpu.hpp"
 
 
@@ -9,7 +9,7 @@ class m3dSkeletalInstance {
     ResourceRef<m3dModel> model;
     HSHARED<SkeletonInstance> skl_inst;
     std::vector<std::unique_ptr<gpuRenderable>> renderables;
-    std::vector<std::unique_ptr<gpuSkinInstance>> skin_instances;
+    std::vector<std::unique_ptr<gpuSkinMesh>> skin_instances;
     HTransform external_root = HTransform();
     int render_layer = 0;
 
@@ -57,8 +57,8 @@ public:
             auto skn = skin_instances[i].get();
             // TODO: Should not actually update pose for each submit,
             // Instead, only when root moved, applied anim samples, etc.
-            skn->updatePose(skl_inst.get());
-            gpuScheduleSkinTask(skn->skin_task);
+            skn->updatePose();
+            gpuScheduleSkinTask(skn->_getSkinTask());
         }
         for (int i = 0; i < renderables.size(); ++i) {
             auto rdr = renderables[i].get();
@@ -86,15 +86,15 @@ public:
 
             if (m3d_mesh.skin) {
                 auto shared = gpuGetDevice()->getSharedResources();
-                auto pskin = new gpuSkinInstance;
-                if (!pskin->build(&m3d_mesh, skl_inst.get())) {
+                auto pskin = new gpuSkinMesh;
+                if (!pskin->build(m3d_mesh.mesh.get(), m3d_mesh.skin.get(), skl_inst.get())) {
                     delete pskin;
                     assert(false);
                     LOG_ERR("Failed to build skinned mesh");
                     continue;
                 }
                 mesh_to_skin_inst[i] = skin_instances.size();
-                skin_instances.push_back(std::unique_ptr<gpuSkinInstance>(pskin));
+                skin_instances.push_back(std::unique_ptr<gpuSkinMesh>(pskin));
             }
         }
 
@@ -118,15 +118,19 @@ public:
                     delete rdr;
                     continue;
                 }
-                gpuSkinInstance* skin_inst = skin_instances[it->second].get();
-                rdr->setMeshDesc(&skin_inst->mesh_desc);
+                gpuSkinMesh* skin_inst = skin_instances[it->second].get();
+                rdr->setMeshDesc(skin_inst);
                 
-                auto shared = gpuGetDevice()->getSharedResources();
-                rdr->attachParamBlock(shared->getIdentityTransformBlock());
+                // This is for when skinning results in world space meshes
+                //auto shared = gpuGetDevice()->getSharedResources();
+                //rdr->attachParamBlock(shared->getIdentityTransformBlock());
+
+                // gpuSkinMesh::updatePose() now reverts the skeleton's root transform,
+                // so we can use a real transform for here
+                auto trs_block = skl_inst->getTransformBlock(0); // 0 is always root
+                rdr->attachParamBlock(trs_block);
             } else {
-                const gpuMesh* gpu_mesh = m3d_mesh.mesh.get();
-                const gpuMeshDesc* mesh_desc = gpu_mesh->getMeshDesc();
-                rdr->setMeshDesc(mesh_desc);
+                rdr->setMeshDesc(m3d_mesh.mesh.get());
 
                 int bone_idx = skl_inst->findBoneIndex(m3d_mesh_inst.bone_name.c_str());
                 if(bone_idx >= 0) {

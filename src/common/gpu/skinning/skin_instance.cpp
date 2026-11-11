@@ -6,50 +6,47 @@ gpuSkinInstance::~gpuSkinInstance() {
         gpuDestroySkinTask(skin_task);
     }
 }
-bool gpuSkinInstance::build(const m3dMesh* m3d_mesh, const SkeletonInstance* skl_inst) {
-    assert(m3d_mesh->skin);
-    if (!m3d_mesh->skin) {
+bool gpuSkinInstance::build(const gpuSurfaceMesh* mesh, const gpuSkinSource* source, const SkeletonInstance* skl_inst) {
+    assert(source);
+    if (!source) {
         return false;
     }
 
-    const gpuMesh* gpu_mesh = m3d_mesh->mesh.get();
-    const gpuMeshDesc* src_mesh_desc = gpu_mesh->getMeshDesc();
-    int vertex_count = src_mesh_desc->getVertexCount();
+    int vertex_count = mesh->vertexCount();
 
     {
-        m3dSkin* m3d_skin = m3d_mesh->skin.get();
-        bone_indices = std::vector<int>(m3d_skin->bone_list.size(), 0);
-        for (int i = 0; i < m3d_skin->bone_list.size(); ++i) {
-            auto& bone_name = m3d_skin->bone_list[i];
+        bone_indices = std::vector<int>(source->bone_list.size(), 0);
+        for (int i = 0; i < source->bone_list.size(); ++i) {
+            auto& bone_name = source->bone_list[i];
             bone_indices[i] = skl_inst->findBoneIndex(bone_name.c_str());
         }
         pose_transforms.resize(bone_indices.size());
-        inv_bind_transforms = m3d_skin->inv_bind_transforms.data();
+        inv_bind_transforms = source->inv_bind_transforms.data();
     }
 
+    auto geom_buf = mesh->_getGeomBuf();
+    auto surf_buf = mesh->_getSurfBuf();
+    auto indx_buf = mesh->_getIndexBuf();
+
     // Setup buffers and final mesh desc
-    const gpuMeshDesc::AttribDesc* posDesc = src_mesh_desc->getAttribDesc(VFMT::Position_GUID);
-    const gpuMeshDesc::AttribDesc* normDesc = src_mesh_desc->getAttribDesc(VFMT::Normal_GUID);
-    const gpuMeshDesc::AttribDesc* tangentDesc = src_mesh_desc->getAttribDesc(VFMT::Tangent_GUID);
-    const gpuMeshDesc::AttribDesc* bitangentDesc = src_mesh_desc->getAttribDesc(VFMT::Bitangent_GUID);
-
-    const gpuMeshDesc::AttribDesc* boneIdxDesc = src_mesh_desc->getAttribDesc(VFMT::BoneIndex4_GUID);
-    const gpuMeshDesc::AttribDesc* boneWeightDesc = src_mesh_desc->getAttribDesc(VFMT::BoneWeight4_GUID);
-
-    vertexBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-    normalBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-    tangentBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-    bitangentBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
+    geomBuffer.reserve(vertex_count * sizeof(gpuSurfaceMesh::VGeom), GL_DYNAMIC_DRAW);
+    poseBuffer.reserve(pose_transforms.size() * sizeof(pose_transforms[0]), GL_DYNAMIC_DRAW);
 
     mesh_desc.clear();
     mesh_desc.setType(GPU_MESH_DESC_TYPE::GENERIC);
-    mesh_desc.setAttribArray(VFMT::Position_GUID, &vertexBuffer, 0);
-    mesh_desc.setAttribArray(VFMT::Normal_GUID, &normalBuffer, 0);
-    mesh_desc.setAttribArray(VFMT::Tangent_GUID, &tangentBuffer, 0);
-    mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &bitangentBuffer, 0);
+    // Generated skinned data
+    mesh_desc.setAttribArray(VFMT::Position_GUID, &geomBuffer, sizeof(gpuSurfaceMesh::VGeom), offsetof(gpuSurfaceMesh::VGeom, pos));
+    mesh_desc.setAttribArray(VFMT::Normal_GUID, &geomBuffer, sizeof(gpuSurfaceMesh::VGeom), offsetof(gpuSurfaceMesh::VGeom, norm));
+    mesh_desc.setAttribArray(VFMT::Tangent_GUID, &geomBuffer, sizeof(gpuSurfaceMesh::VGeom), offsetof(gpuSurfaceMesh::VGeom, tan));
+    mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &geomBuffer, sizeof(gpuSurfaceMesh::VGeom), offsetof(gpuSurfaceMesh::VGeom, bitan));
+    // Inherited static data
+    mesh_desc.setAttribArray(VFMT::ColorRGB_GUID, surf_buf, sizeof(gpuSurfaceMesh::VSurf), offsetof(gpuSurfaceMesh::VSurf, rgb));
+    mesh_desc.setAttribArray(VFMT::UV_GUID, surf_buf, sizeof(gpuSurfaceMesh::VSurf), offsetof(gpuSurfaceMesh::VSurf, uv));
+    mesh_desc.setAttribArray(VFMT::UVLightmap_GUID, surf_buf, sizeof(gpuSurfaceMesh::VSurf), offsetof(gpuSurfaceMesh::VSurf, uv2));
+    mesh_desc.setIndexArray(indx_buf);
 
-    src_mesh_desc->merge(&mesh_desc, false);
     mesh_desc.setVertexCount(vertex_count);
+    mesh_desc.setIndexCount(mesh->indexCount());
 
     // Setup the skinning task
     skin_task = gpuCreateSkinTask();
@@ -59,18 +56,14 @@ bool gpuSkinInstance::build(const m3dMesh* m3d_mesh, const SkeletonInstance* skl
 
     st->pose_transforms = &pose_transforms[0];
     st->pose_count = pose_transforms.size();
+    
+    st->bufSrc = const_cast<gpuBuffer*>(geom_buf);
+    st->bufBoneIndices = const_cast<gpuBuffer*>(&source->buf_boneIndices4);
+    st->bufBoneWeights = const_cast<gpuBuffer*>(&source->buf_boneWeights4);
 
-    st->bufVerticesSource = const_cast<gpuBuffer*>(posDesc->buffer);
-    st->bufNormalsSource = const_cast<gpuBuffer*>(normDesc->buffer);
-    st->bufTangentsSource = const_cast<gpuBuffer*>(tangentDesc->buffer);
-    st->bufBitangentsSource = const_cast<gpuBuffer*>(bitangentDesc->buffer);
-    st->bufBoneIndices = const_cast<gpuBuffer*>(boneIdxDesc->buffer);
-    st->bufBoneWeights = const_cast<gpuBuffer*>(boneWeightDesc->buffer);
+    st->bufPose = &poseBuffer;
 
-    st->bufVerticesOut = &vertexBuffer;
-    st->bufNormalsOut = &normalBuffer;
-    st->bufTangentsOut = &tangentBuffer;
-    st->bufBitangentsOut = &bitangentBuffer;
+    st->bufDst = &geomBuffer;
 
     st->is_valid = true; // TODO: remove this field, useless
     return true;

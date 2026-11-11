@@ -493,12 +493,11 @@ void TerrainScene::addDecorations(
         gfxm::mat4 inv_root = gfxm::inverse(deco.model->skeleton->getRoot()->getWorldTransform());
         tr[3] = gfxm::vec4(0, 0, 0, 1);
 
-        const gpuMeshDesc* mesh_desc = mesh.mesh->getMeshDesc();
         ResourceRef<gpuMaterial>& mat = m3d->materials[mesh.material_idx];
         subs->renderables.push_back(std::unique_ptr<gpuRenderable>(new gpuRenderable()));
         gpuRenderable* rdr = subs->renderables.back().get();
         rdr->setMaterial(mat.get());
-        rdr->setMeshDesc(mesh_desc);
+        rdr->setMeshDesc(mesh.mesh.get());
 
         auto transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
         transform_block->setTransform(tr, false);

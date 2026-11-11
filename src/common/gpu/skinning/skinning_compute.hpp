@@ -9,16 +9,11 @@ struct gpuSkinTask {
     int vertex_count = 0;
     const gfxm::mat4* pose_transforms = nullptr;
     int pose_count = 0;
-    gpuBuffer* bufVerticesSource = nullptr;
-    gpuBuffer* bufNormalsSource = nullptr;
-    gpuBuffer* bufTangentsSource = nullptr;
-    gpuBuffer* bufBitangentsSource = nullptr;
+    gpuBuffer* bufSrc = nullptr;
+    gpuBuffer* bufDst = nullptr;
     gpuBuffer* bufBoneIndices = nullptr;
     gpuBuffer* bufBoneWeights = nullptr;
-    gpuBuffer* bufVerticesOut = nullptr;
-    gpuBuffer* bufNormalsOut = nullptr;
-    gpuBuffer* bufTangentsOut = nullptr;
-    gpuBuffer* bufBitangentsOut = nullptr;
+    gpuBuffer* bufPose = nullptr;
     bool is_valid = false;
 };
 

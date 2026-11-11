@@ -7,7 +7,8 @@
 
 class gpuSurfaceMesh : public gpuMeshBase {
     mutable gpuMeshView view;
-    gpuBuffer vertex_buffer;
+    gpuBuffer geom_buffer;
+    gpuBuffer surf_buffer;
     gpuBuffer index_buffer;
     unsigned int vertex_count = 0;
     unsigned int index_count = 0;
@@ -15,32 +16,39 @@ class gpuSurfaceMesh : public gpuMeshBase {
 
     void updateView() {
         static gpuMeshVtxDesc vtx({
-            { 0, VFMT::Position_GUID,   sizeof(Vertex), offsetof(Vertex, pos) },
-            { 0, VFMT::ColorRGB_GUID,   sizeof(Vertex), offsetof(Vertex, rgb) },
-            { 0, VFMT::UV_GUID,         sizeof(Vertex), offsetof(Vertex, uv) },
-            { 0, VFMT::UVLightmap_GUID, sizeof(Vertex), offsetof(Vertex, uv2) },
-            { 0, VFMT::Normal_GUID,     sizeof(Vertex), offsetof(Vertex, normal) },
-            { 0, VFMT::Tangent_GUID,    sizeof(Vertex), offsetof(Vertex, tangent) },
-            { 0, VFMT::Bitangent_GUID,  sizeof(Vertex), offsetof(Vertex, bitangent) },
+            { 0, VFMT::Position_GUID,   sizeof(VGeom), offsetof(VGeom, pos) },
+            { 0, VFMT::Normal_GUID,     sizeof(VGeom), offsetof(VGeom, norm) },
+            { 0, VFMT::Tangent_GUID,    sizeof(VGeom), offsetof(VGeom, tan) },
+            { 0, VFMT::Bitangent_GUID,  sizeof(VGeom), offsetof(VGeom, bitan) },
+            { 1, VFMT::ColorRGB_GUID,   sizeof(VSurf), offsetof(VSurf, rgb) },
+            { 1, VFMT::UV_GUID,         sizeof(VSurf), offsetof(VSurf, uv) },
+            { 1, VFMT::UVLightmap_GUID, sizeof(VSurf), offsetof(VSurf, uv2) },
         });
         view = {
             &vtx,
-            { { vertex_buffer.getId(), 0 }, 0 },
+            { 0 },
             { index_count > 0 ? index_buffer.getId() : 0, 0 },
             GL_UNSIGNED_INT, 0,
             index_count > 0 ? index_count : vertex_count,
             0
         };
+        view.streams[STRM_GEOM] = { geom_buffer.getId(), 0 };
+        view.streams[STRM_SURF] = { surf_buffer.getId(), 0 };
     }
 public:
-    struct Vertex {
+    constexpr static int STRM_GEOM = 0;
+    constexpr static int STRM_SURF = 1;
+
+    struct VGeom {
         gfxm::vec3 pos;
+        gfxm::vec3 norm;
+        gfxm::vec3 tan;
+        gfxm::vec3 bitan;
+    };
+    struct VSurf {
         uint32_t rgb; // ColorRGB, alpha gets ignored
         gfxm::vec2 uv;
         gfxm::vec2 uv2;
-        gfxm::vec3 normal;
-        gfxm::vec3 tangent;
-        gfxm::vec3 bitangent;
     };
 
     const gpuMeshView*  getView() const override {
@@ -49,10 +57,14 @@ public:
     virtual GPU_MESH_DESC_TYPE  getType() const override { return GPU_MESH_DESC_TYPE::GENERIC; }
     virtual GPU_Topology        getTopology() const override { return topology; }
 
+    int vertexCount() const { return vertex_count; }
+    int indexCount() const { return index_count; }
+
     void setTopology(GPU_Topology t) { topology = t; }
 
-    void setVertices(Vertex* vertices, int count) {
-        vertex_buffer.setArrayData(vertices, count * sizeof(vertices[0]));
+    void setVertices(VGeom* geom, VSurf* surf, int count) {
+        geom_buffer.setArrayData(geom, count * sizeof(geom[0]));
+        surf_buffer.setArrayData(surf, count * sizeof(surf[0]));
         vertex_count = count;
         updateView();
     }
@@ -62,5 +74,10 @@ public:
         updateView();
     }
     void setData(const Mesh3d* m);
+
+    // TODO: remove these
+    gpuBuffer* _getGeomBuf() const { return const_cast<gpuBuffer*>(&geom_buffer); }
+    gpuBuffer* _getSurfBuf() const { return const_cast<gpuBuffer*>(&surf_buffer); }
+    gpuBuffer* _getIndexBuf() const { return const_cast<gpuBuffer*>(&index_buffer); }
 };
 

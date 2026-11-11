@@ -64,13 +64,12 @@ TerrainDecorationMode::TerrainDecorationMode(TerrainSceneSpace* space)
                             const auto& m3d_mesh = deco->model->meshes[m3d_inst.mesh_idx];
 
                             ResourceRef<gpuMaterial> material = deco->model->materials[m3d_mesh.material_idx];
-                            const gpuMeshDesc* mesh_desc = m3d_mesh.mesh->getMeshDesc();
 
                             auto& transform_block = deco->transform_blocks.emplace_back();
                             transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
 
                             auto& renderable = deco->renderables.emplace_back();
-                            renderable = std::move(gpuRenderable(material.get(), mesh_desc, &deco->inst_desc, "decoration"));
+                            renderable = std::move(gpuRenderable(material.get(), m3d_mesh.mesh.get(), &deco->inst_desc, "decoration"));
                             renderable.attachParamBlock(transform_block);
                             renderable.compile();
                         }
@@ -98,13 +97,12 @@ TerrainDecorationMode::TerrainDecorationMode(TerrainSceneSpace* space)
         const auto& m3d_mesh = model->meshes[m3d_inst.mesh_idx];
 
         ResourceRef<gpuMaterial> material = model->materials[m3d_mesh.material_idx];
-        const gpuMeshDesc* mesh_desc = m3d_mesh.mesh->getMeshDesc();
 
         auto& transform_block = active_preview.transform_blocks.emplace_back();
         transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
 
         auto& renderable = active_preview.renderables.emplace_back();
-        renderable = std::move(gpuRenderable(material.get(), mesh_desc, nullptr, "preview"));
+        renderable = std::move(gpuRenderable(material.get(), m3d_mesh.mesh.get(), nullptr, "preview"));
         renderable.attachParamBlock(transform_block);
         renderable.compile();
     }

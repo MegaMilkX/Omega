@@ -24,7 +24,7 @@ const int* SkeletonInstance::getParentArrayPtr() {
     return prototype->getParentArrayPtr();
 }
 
-Handle<TransformNode> SkeletonInstance::getBoneNode(const char* name) {
+Handle<TransformNode> SkeletonInstance::getBoneNode(const char* name) const {
     assert(prototype);
     auto bone = prototype->findBone(name);
     if (!bone) {

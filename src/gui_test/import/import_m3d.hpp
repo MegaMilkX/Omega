@@ -6,6 +6,7 @@
 
 #include "m3d/m3d_project.hpp"
 #include "m3d/skeletal_instance.hpp"
+#include "gpu/surface_mesh.hpp"
 
 
 class GuiImportM3dWindow : public GuiWindow {
@@ -23,7 +24,7 @@ class GuiImportM3dWindow : public GuiWindow {
 
     // reference plane
     struct {
-        gpuMesh mesh;
+        gpuSurfaceMesh mesh;
         std::unique_ptr<gpuRenderable> renderable;
         gpuTransformBlock* transform_block = nullptr;
         ResourceRef<gpuMaterial> material;

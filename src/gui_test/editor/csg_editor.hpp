@@ -70,7 +70,6 @@ class GuiCsgWindow : public GuiWindow {
         std::unique_ptr<gpuMeshDesc> mesh_desc;
         gpuUniformBuffer* renderable_ubuf = 0;
         gpuRenderable renderable;
-        gpuMeshShaderBinding* mesh_shader_binding;
 
         ~Mesh() {
             if (renderable_ubuf) {
@@ -92,7 +91,6 @@ class GuiCsgWindow : public GuiWindow {
 
         HSHARED<gpuMaterial> material;
         gpuUniformBuffer* renderable_ubuf = 0;
-        gpuMeshShaderBinding* mesh_shader_binding;
         gpuRenderable renderable;
 
         
@@ -815,7 +813,7 @@ public:
 
     void generateLightmaps() {
         LOG_DBG("Lightmap generation starts...");
-
+        /*
         generateLightmapUV();
 
         HSHARED<gpuShaderProgram> prog = loadShaderProgramForLightmapSampling("shaders/default_lightmap_sample.glsl");
@@ -847,7 +845,6 @@ public:
             std::vector<uint32_t> uv_wire_data;
             std::unique_ptr<gpuTexture2d> tex_uv_wire;
             GLuint fbo_wire;
-            std::vector<gpuMeshShaderBinding*> wire_bindings;
         };
         std::vector<LIGHTMAP_DATA> lm_groups;
 
@@ -880,12 +877,6 @@ public:
         std::vector<gfxm::mat4> transforms;
         for (int j = 0; j < meshes.size(); ++j) {
             Mesh* mesh = meshes[j].get();
-            /*
-            mesh->lightmap_data.resize(image_width * image_height * image_bpp);
-            memset(mesh->lightmap_data.data(), 0, sizeof(mesh->lightmap_data[0]) * image_width * image_height * image_bpp);
-            mesh->lightmap.reset_acquire();
-            mesh->lightmap->setData(mesh->lightmap_data.data(), image_width, image_height, image_bpp, IMAGE_CHANNEL_FLOAT, false);
-            */
             mesh->mesh_shader_binding = gpuCreateMeshShaderBinding(prog.get(), mesh->mesh_desc.get());
 
             if (mesh->material && mesh->material->gpu_material.getResourceId() == "materials/csg/default_hole") {
@@ -994,9 +985,6 @@ public:
                             .viewport_width = vp[2],
                             .viewport_height = vp[3]
                         };
-                        /*
-                        glActiveTexture(GL_TEXTURE0 + 0);
-                        glBindTexture(GL_TEXTURE_2D, mesh->albedo);*/
                         glActiveTexture(GL_TEXTURE0 + 1);
                         glBindTexture(GL_TEXTURE_2D, mesh->lightmap);
 
@@ -1005,9 +993,6 @@ public:
 
                         glUseProgram(prog->getId());
                         gpuDrawLightmapSample(bindings.data(), bindings.size(), params);
-                        //platformSwapBuffers();
-                        //gpuDraw(&render_bucket, &render_target, params);
-                        //gpuDrawTextureToFramebuffer(render_target.getTexture("Final"), framebuffer, vp);
                         progress = lmProgress(ctx);
 
                         lmEnd(ctx);
@@ -1030,19 +1015,6 @@ public:
                 group.lightmap->setFilter(GPU_TEXTURE_FILTER_NEAREST);
                 //group.lightmap->generateMipmaps();
             }
-            /*
-            for (int i = 0; i < meshes.size(); ++i) {
-                Mesh* mesh = meshes[i].get();
-
-                lmImageDilate(mesh->lightmap_data.data(), temp.data(), image_width, image_height, image_bpp);
-                lmImageDilate(temp.data(), mesh->lightmap_data.data(), image_width, image_height, image_bpp);
-
-                mesh->lightmap.reset_acquire();
-                mesh->lightmap->setData(mesh->lightmap_data.data(), image_width, image_height, image_bpp, IMAGE_CHANNEL_FLOAT, false);
-
-                mesh->renderable.addSamplerOverride("texLightmap", mesh->lightmap);
-                mesh->renderable.compile();
-            }*/
         }
         glUseProgram(0);
 
@@ -1055,13 +1027,7 @@ public:
             lmImageSaveTGAf(MKSTR("lightmap_test/lm" << i << ".tga").c_str(), group.lightmap_data.data(), image_width, image_height, image_bpp);
             lmImageSaveTGAub(MKSTR("lightmap_test/uv" << i << ".tga").c_str(), (unsigned char*)group.uv_wire_data.data(), image_width, image_height, 4);
         }
-        /*
-        for (int i = 0; i < meshes.size(); i++) {
-            Mesh* mesh = meshes[i].get();
-            lmImagePower(mesh->lightmap_data.data(), image_width, image_height, image_bpp, 1.0f / 2.2f);
-            lmImageSaveTGAf(MKSTR("lightmap_test/lm" << i << ".tga").c_str(), mesh->lightmap_data.data(), image_width, image_height, image_bpp);
-        }*/
-
+        */
         LOG_DBG("Lightmap generation done.");
     }
 

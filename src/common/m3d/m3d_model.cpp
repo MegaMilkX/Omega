@@ -53,25 +53,22 @@ void m3dModel::makeFromData(m3dData&& dat) {
 
 		if (m3d_md->skin_data) {
 			auto m3d_sd = m3d_md->skin_data.get();
-			m3d_mesh->skin.reset(new m3dSkin);
+			m3d_mesh->skin.reset(new gpuSkinSource);
 			auto m3d_skin = m3d_mesh->skin.get();
-
-			mesh3d.setAttribArray(VFMT::BoneIndex4_GUID, m3d_sd->bone_indices);
-			mesh3d.setAttribArray(VFMT::BoneWeight4_GUID, m3d_sd->bone_weights);
 
 			m3d_skin->inv_bind_transforms = std::move(m3d_sd->inverse_bind_transforms);
 
 			assert(skeleton);
-			m3d_skin->bone_list.resize(m3d_sd->bone_transform_source_indices.size());
+			std::vector<std::string> bone_list(m3d_sd->bone_transform_source_indices.size());
 			for (int j = 0; j < m3d_sd->bone_transform_source_indices.size(); ++j) {
 				auto skl_bone = skeleton->getBone(m3d_sd->bone_transform_source_indices[j]);
-				m3d_skin->bone_list[j] = skl_bone->getName();
+				bone_list[j] = skl_bone->getName();
 			}
+			m3d_skin->setData(bone_list, m3d_sd->inverse_bind_transforms, m3d_sd->bone_indices, m3d_sd->bone_weights);
 		}
 
-		m3d_mesh->mesh.reset(new gpuMesh);
+		m3d_mesh->mesh.reset(new gpuSurfaceMesh);
 		m3d_mesh->mesh->setData(&mesh3d);
-		m3d_mesh->mesh->setType(GPU_MESH_DESC_TYPE::GENERIC);
 	}
 
 	// mesh instances

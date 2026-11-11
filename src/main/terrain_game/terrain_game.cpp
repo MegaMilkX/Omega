@@ -101,13 +101,12 @@ public:
             }
             HTransform node = it->second.node;
             gpuTransformBlock* transform_block = it->second.block;
-
             auto& prdr = renderables.emplace_back();
             prdr.reset(new gpuRenderable);
             auto& m = model->meshes[i];
             auto mat = model->materials[m.material_idx];
             prdr->setMaterial(mat.get());
-            prdr->setMeshDesc(m.mesh->getMeshDesc());
+            prdr->setMeshDesc(m.mesh.get());
             prdr->setRole(GPU_Role_Geometry);
             //prdr->enableEffect(GPU_Effect_Outline);
             prdr->attachParamBlock(transform_block);

@@ -8,17 +8,12 @@
 class scnSkin : public scnRenderObject {
     friend scnRenderScene;
 
-    gpuBuffer* bufVertexSource = 0;
-    gpuBuffer* bufNormalSource = 0;
-    gpuBuffer* bufTangentSource = 0;
-    gpuBuffer* bufBitangentSource = 0;
+    gpuBuffer* bufGeomSrc = 0;
     gpuBuffer* bufBoneIndex4 = 0;
     gpuBuffer* bufBoneWeight4 = 0;
 
-    gpuBuffer   vertexBuffer;
-    gpuBuffer   normalBuffer;
-    gpuBuffer   tangentBuffer;
-    gpuBuffer   bitangentBuffer;
+    gpuBuffer   geomBuffer;
+    gpuBuffer   poseBuffer;
     gpuMeshDesc skin_mesh_desc;
 
     std::vector<int>        bone_indices;
@@ -69,10 +64,10 @@ public:
     }
 
     bool setSourceMeshDesc(const gpuMeshDesc* desc) {
+        // This does not work anymore
+        return false;
+
         const gpuMeshDesc::AttribDesc* posDesc = desc->getAttribDesc(VFMT::Position_GUID);
-        const gpuMeshDesc::AttribDesc* normDesc = desc->getAttribDesc(VFMT::Normal_GUID);
-        const gpuMeshDesc::AttribDesc* tangentDesc = desc->getAttribDesc(VFMT::Tangent_GUID);
-        const gpuMeshDesc::AttribDesc* bitangentDesc = desc->getAttribDesc(VFMT::Bitangent_GUID);
 
         const gpuMeshDesc::AttribDesc* boneIdxDesc = desc->getAttribDesc(VFMT::BoneIndex4_GUID);
         const gpuMeshDesc::AttribDesc* boneWeightDesc = desc->getAttribDesc(VFMT::BoneWeight4_GUID);
@@ -84,32 +79,20 @@ public:
             getRenderable(0)->setMeshDesc(desc);
             return false;
         }
-        if (!tangentDesc || !bitangentDesc) {
-            LOG_ERR("scnSkin can't be used, missing tangent and/or bitangent data");
-            is_valid = false;
-            getRenderable(0)->setMeshDesc(desc);
-            return false;
-        }
 
-        bufVertexSource = const_cast<gpuBuffer*>(posDesc->buffer);
-        bufNormalSource = const_cast<gpuBuffer*>(normDesc->buffer);
-        bufTangentSource = const_cast<gpuBuffer*>(tangentDesc->buffer);
-        bufBitangentSource = const_cast<gpuBuffer*>(bitangentDesc->buffer);
+        bufGeomSrc = const_cast<gpuBuffer*>(posDesc->buffer);
         bufBoneIndex4 = const_cast<gpuBuffer*>(boneIdxDesc->buffer);
         bufBoneWeight4 = const_cast<gpuBuffer*>(boneWeightDesc->buffer);
 
         int vertex_count = desc->getVertexCount();
 
-        vertexBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-        normalBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-        tangentBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
-        bitangentBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
+        geomBuffer.reserve(vertex_count * sizeof(gfxm::vec3), GL_DYNAMIC_DRAW);
 
         skin_mesh_desc.clear();
-        skin_mesh_desc.setAttribArray(VFMT::Position_GUID, &vertexBuffer, 0);
-        skin_mesh_desc.setAttribArray(VFMT::Normal_GUID, &normalBuffer, 0);
-        skin_mesh_desc.setAttribArray(VFMT::Tangent_GUID, &tangentBuffer, 0);
-        skin_mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &bitangentBuffer, 0);
+        skin_mesh_desc.setAttribArray(VFMT::Position_GUID, &geomBuffer, 48, 0);
+        skin_mesh_desc.setAttribArray(VFMT::Normal_GUID, &geomBuffer, 48, 12);
+        skin_mesh_desc.setAttribArray(VFMT::Tangent_GUID, &geomBuffer, 48, 24);
+        skin_mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &geomBuffer, 48, 36);
         skin_mesh_desc.setType(GPU_MESH_DESC_TYPE::GENERIC);
 
         desc->merge(&skin_mesh_desc, false);
@@ -126,16 +109,11 @@ public:
             // Don't have the pose transforms yet
             //d.pose_transforms = &pose_transforms[0];
             //d.pose_count = pose_transforms.size();
-            d.bufVerticesSource = bufVertexSource;
-            d.bufNormalsSource = bufNormalSource;
-            d.bufTangentsSource = bufTangentSource;
-            d.bufBitangentsSource = bufBitangentSource;
+            d.bufSrc = bufGeomSrc;
             d.bufBoneIndices = bufBoneIndex4;
             d.bufBoneWeights = bufBoneWeight4;
-            d.bufVerticesOut = &vertexBuffer;
-            d.bufNormalsOut = &normalBuffer;
-            d.bufTangentsOut = &tangentBuffer;
-            d.bufBitangentsOut = &bitangentBuffer;
+            d.bufDst = &geomBuffer;
+            d.bufPose = &poseBuffer;
             d.is_valid = isValid();
         }
         return true;

@@ -26,8 +26,8 @@ public:
     Skeleton* getSkeletonMaster() { return prototype; }
 
     const int*  getParentArrayPtr();
-    Handle<TransformNode> getBoneNode(int i) { return bone_nodes[i]; }
-    Handle<TransformNode> getBoneNode(const char* name);
+    Handle<TransformNode> getBoneNode(int i) const { return bone_nodes[i]; }
+    Handle<TransformNode> getBoneNode(const char* name) const;
     gpuTransformBlock* getTransformBlock(const char* name);
     gpuTransformBlock* getTransformBlock(int bone_idx);
 

@@ -822,7 +822,7 @@ gpuRT_Handle gpuDefaultRenderer::draw(gpuRenderBucket* bucket, EngineRenderView*
         { { "Depth", tex_depth } }, { &tex_final }, nullptr
     );
 
-    tex_final = runSimpleEffect(test_effect, tgt, std::move(tex_final));
+    //tex_final = runSimpleEffect(test_effect, tgt, std::move(tex_final));
 
     bucket->clear();
     return selectOutput(

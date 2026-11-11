@@ -6,6 +6,8 @@
 #include "skeleton/skeleton_editable.hpp"
 #include "gpu/gpu_material.hpp"
 #include "gpu/gpu_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
+#include "gpu/skin_source.hpp"
 #include "animation/animation.hpp"
 
 #include "resource_manager/byte_writer/byte_writer.hpp"
@@ -13,19 +15,13 @@
 #include "m3d_data.hpp"
 
 
-struct m3dSkin {
-	std::vector<std::string> bone_list;
-	std::vector<gfxm::mat4> inv_bind_transforms;
-};
-
 struct m3dMesh {
-	std::unique_ptr<gpuMesh> mesh;
+	std::unique_ptr<gpuSurfaceMesh> mesh;
+	std::unique_ptr<gpuSkinSource> skin;
 	int material_idx = -1;
 
 	gfxm::vec3 bounding_sphere_origin;
 	float bounding_radius = .0f;
-
-	std::unique_ptr<m3dSkin> skin;
 };
 
 struct m3dMeshInstance {
