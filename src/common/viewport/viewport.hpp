@@ -34,6 +34,7 @@ public:
 
     gpuRenderer* renderer = nullptr;
     std::unique_ptr<gpuRenderTarget> render_target;
+    gpuRT_Handle offscreen_result;
 
     EngineRenderView(const gfxm::rect& rc, RendererType renderer_type, bool is_offscreen = false);
     ~EngineRenderView();

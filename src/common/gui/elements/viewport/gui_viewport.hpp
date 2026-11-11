@@ -298,8 +298,11 @@ public:
         gizmoClearContext(gizmo_ctx.get());
 
         if (render_view) {
-            // TODO: Handle double buffered
-            guiDrawRectTextured(client_area, render_view->getRenderTarget()->getTexture("Final"), GUI_COL_WHITE);
+            gpuTexture2d* tex = nullptr;
+            if(render_view->offscreen_result) {
+                tex = dynamic_cast<gpuTexture2d*>(render_view->offscreen_result.get()->tex.get());
+            }
+            guiDrawRectTextured(client_area, tex, GUI_COL_WHITE);
 
             const gfxm::mat4& proj = render_view->getProjection();
             const gfxm::mat4& view = render_view->getViewTransform();
