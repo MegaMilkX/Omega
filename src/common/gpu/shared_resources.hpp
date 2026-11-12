@@ -2,13 +2,14 @@
 
 #include "gpu/gpu_mesh.hpp"
 #include "gpu/mesh/quad_mesh.hpp"
+#include "gpu/decal_mesh.hpp"
 #include "gpu/shader_set.hpp"
 #include "gpu/gpu_shader_program.hpp"
 #include "gpu/param_block/transform_block.hpp"
 
 
 class gpuSharedResources {
-    std::unique_ptr<gpuMesh> mesh_decal_cube;
+    std::unique_ptr<gpuDecalMesh> mesh_decal_cube;
     std::unique_ptr<gpuMesh> mesh_quad;
 
     ResourceRef<Mesh> quad_mesh;
@@ -32,7 +33,7 @@ public:
 
     gpuMesh* getUnitCube();
     gpuMesh* getInvertedUnitCube();
-    gpuMesh* getDecalUnitCube();
+    gpuDecalMesh* getDecalUnitCube();
     gpuMesh* getQuad();
 
     ResourceRef<Mesh> getQuadMesh();

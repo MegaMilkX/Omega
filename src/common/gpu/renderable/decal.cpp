@@ -6,7 +6,7 @@
 
 gpuDecalRenderable::gpuDecalRenderable() {
     auto shared = gpuGetDevice()->getSharedResources();
-    setMeshDesc(shared->getDecalUnitCube()->getMeshDesc());
+    setMeshDesc(shared->getDecalUnitCube());
 
     setRole(GPU_Role_Decal);
 
@@ -20,7 +20,7 @@ gpuDecalRenderable::gpuDecalRenderable(gpuMaterial* mat, const gpuInstancingDesc
     auto shared = gpuGetDevice()->getSharedResources();
 
     setMaterial(mat);
-    setMeshDesc(shared->getDecalUnitCube()->getMeshDesc());
+    setMeshDesc(shared->getDecalUnitCube());
     setInstancingDesc(instancing);
     this->dbg_name = dbg_name;
 

@@ -7,12 +7,12 @@
 
 class gpuSurfaceMesh : public gpuMeshBase {
     mutable gpuMeshView view;
+    GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer geom_buffer;
     gpuBuffer surf_buffer;
     gpuBuffer index_buffer;
     unsigned int vertex_count = 0;
     unsigned int index_count = 0;
-    GPU_Topology topology = GPU_Topology::Triangles;
 
     void updateView() {
         static gpuMeshVtxDesc vtx({

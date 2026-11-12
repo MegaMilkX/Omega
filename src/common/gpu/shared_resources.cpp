@@ -39,42 +39,9 @@ gpuMesh* gpuSharedResources::getInvertedUnitCube() {
     return nullptr;
 }
 
-gpuMesh* gpuSharedResources::getDecalUnitCube() {
+gpuDecalMesh* gpuSharedResources::getDecalUnitCube() {
     if (!mesh_decal_cube) {
-        const gfxm::vec3 boxSize = gfxm::vec3(1.0f, 1.0f, 1.0f);
-        const float width = boxSize.x;
-        const float height = boxSize.y;
-        const float depth = boxSize.z;
-        const float w = width * .5f;
-        const float h = height * .5f;
-        const float d = depth * .5f;
-        float vertices[] = {
-            -w, -h,  d,     w,  h,  d,      w, -h,  d,
-             w,  h,  d,    -w, -h,  d,     -w,  h,  d,
-
-             w, -h,  d,     w,  h, -d,      w, -h, -d,
-             w,  h, -d,     w, -h,  d,      w,  h,  d,
-
-             w, -h, -d,    -w,  h, -d,     -w, -h, -d,
-            -w,  h, -d,     w, -h, -d,      w,  h, -d,
-
-            -w, -h, -d,    -w,  h,  d,     -w, -h,  d,
-            -w,  h,  d,    -w, -h, -d,     -w,  h, -d,
-
-            -w,  h,  d,     w,  h, -d,      w,  h,  d,
-             w,  h, -d,    -w,  h,  d,     -w,  h, -d,
-
-            -w, -h, -d,     w, -h,  d,      w, -h, -d,
-             w, -h,  d,    -w, -h, -d,     -w, -h,  d
-        };
-
-        Mesh3d m3d;
-        m3d.setAttribArray(VFMT::Position_GUID, vertices, sizeof(vertices));
-        
-        mesh_decal_cube.reset(new gpuMesh);
-        mesh_decal_cube->setData(&m3d);
-        mesh_decal_cube->setTopology(GPU_Topology::Triangles);
-        mesh_decal_cube->setType(GPU_MESH_DESC_TYPE::DECAL);
+        mesh_decal_cube.reset(new gpuDecalMesh);
     }
     return mesh_decal_cube.get();
 }
