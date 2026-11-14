@@ -694,6 +694,7 @@ static_assert(sizeof(vertexinfo_t) == 9);
 
 struct VTXMesh {
     std::vector<uint32_t> indices;
+    uint32_t base_vertex = 0; // Copied from mdlmesh
     uint32_t materialIdx = 0;
 };
 struct VTXLOD {
@@ -795,6 +796,7 @@ bool hl2LoadVTX(const MDLFile& mdl, const char* path_, VTXFile& vtx) {
 
                     vtxlod.meshes.push_back(VTXMesh());
                     VTXMesh& vtxmesh = vtxlod.meshes.back();
+                    vtxmesh.base_vertex = mdlmesh.vertexoffset;
 
                     std::vector<stripgroupheader_t> strip_groups(mesh.numStripGroups);
                     fseek(
@@ -884,9 +886,9 @@ bool hl2LoadVTX(const MDLFile& mdl, const char* path_, VTXFile& vtx) {
                                     if (idx0 == idx1 || idx1 == idx2 || idx0 == idx2) {
                                         continue;
                                     }
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx0].origMeshVertID);
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx2].origMeshVertID);
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx1].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx0].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx2].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx1].origMeshVertID);
                                 }
                             } else if (strip.flags & STRIP_HEADER_FLAGS::STRIP_IS_TRISTRIP) {
                                 for (int si = 0; si < strip.numIndices - 2; ++si) {
@@ -899,9 +901,9 @@ bool hl2LoadVTX(const MDLFile& mdl, const char* path_, VTXFile& vtx) {
                                     if (si & 1) {
                                         std::swap(idx1, idx2);
                                     }
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx0].origMeshVertID);
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx1].origMeshVertID);
-                                    vtxmesh.indices.push_back(mdlmesh.vertexoffset + verts[idx2].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx0].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx1].origMeshVertID);
+                                    vtxmesh.indices.push_back(verts[idx2].origMeshVertID);
                                 }
                             } else {
                                 LOG_ERR("Unknown strip flag");
@@ -1085,13 +1087,47 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
         }
     }
 
+    struct SLICE {
+        std::string name;
+        uint32_t base_vertex;
+        uint32_t offset;
+        uint32_t count;
+    };
+    std::vector<SLICE> slices;
+    std::vector<uint32_t> indices;
+    for (int imodel = 0; imodel < vtx.models.size(); ++imodel) {
+        const auto& lod = vtx.models[imodel].lods[0];
+        for (int imesh = 0; imesh < lod.meshes.size(); ++imesh) {
+            const auto& vtxmesh = lod.meshes[imesh];
+            slices.push_back(SLICE{
+                .name = std::to_string(imodel) + "/" + std::to_string(imesh),
+                .base_vertex = vtxmesh.base_vertex,
+                .offset = uint32_t(indices.size()),
+                .count = uint32_t(vtxmesh.indices.size())
+            });
+            indices.insert(indices.end(), vtxmesh.indices.begin(), vtxmesh.indices.end());
+        }
+    }
 
-    out_model->vertex_buffer.setArrayData(vvd.lods[0]->vertices.data(), vvd.lods[0]->vertices.size() * sizeof(vvd.lods[0]->vertices[0]));
-    out_model->normal_buffer.setArrayData(vvd.lods[0]->normals.data(), vvd.lods[0]->normals.size() * sizeof(vvd.lods[0]->normals[0]));
-    out_model->uv_buffer.setArrayData(vvd.lods[0]->uvs.data(), vvd.lods[0]->uvs.size() * sizeof(vvd.lods[0]->uvs[0]));
-    out_model->tangent_buffer.setArrayData(vvd.lods[0]->tangents.data(), vvd.lods[0]->tangents.size() * sizeof(vvd.lods[0]->tangents[0]));
-    out_model->binormal_buffer.setArrayData(vvd.lods[0]->binormals.data(), vvd.lods[0]->binormals.size() * sizeof(vvd.lods[0]->binormals[0]));
-    out_model->color_buffer.setArrayData(vvd.lods[0]->colors.data(), vvd.lods[0]->colors.size() * sizeof(vvd.lods[0]->colors[0]));
+    uint32_t vertex_count = vvd.lods[0]->vertices.size();
+    uint32_t index_count = indices.size(); // TODO:
+    gpuSurfaceMeshInit init{
+        .pos = vvd.lods[0]->vertices.data(),
+        .norm = vvd.lods[0]->normals.data(),
+        .tan = vvd.lods[0]->tangents.data(),
+        .bitan = vvd.lods[0]->binormals.data(),
+        .rgb = vvd.lods[0]->colors.data(),
+        .uv = vvd.lods[0]->uvs.data(),
+        .uv2 = nullptr,
+        .indices = indices.data(),
+        .vertex_count = vertex_count,
+        .index_count = index_count
+    };
+    out_model->surf_mesh.setData(init);
+    for (int islice = 0; islice < slices.size(); ++islice) {
+        auto& s = slices[islice];
+        out_model->surf_mesh.addSlice(s.name, s.offset, s.count, s.base_vertex);
+    }
 
     for (int imodel = 0; imodel < vtx.models.size(); ++imodel) {
         const auto& lod = vtx.models[imodel].lods[0];
@@ -1099,17 +1135,7 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
             const auto& vtxmesh = lod.meshes[imesh];
 
             MDLMesh* mesh = new MDLMesh;
-            mesh->index_buffer.setArrayData(vtxmesh.indices.data(), vtxmesh.indices.size() * sizeof(uint32_t));
-            mesh->mesh_desc.setAttribArray(VFMT::Position_GUID, &out_model->vertex_buffer, 0, 0);
-            mesh->mesh_desc.setAttribArray(VFMT::Normal_GUID, &out_model->normal_buffer, 0, 0);
-            mesh->mesh_desc.setAttribArray(VFMT::UV_GUID, &out_model->uv_buffer, 0, 0);
-            mesh->mesh_desc.setAttribArray(VFMT::Tangent_GUID, &out_model->tangent_buffer, 0, 0);
-            mesh->mesh_desc.setAttribArray(VFMT::Bitangent_GUID, &out_model->binormal_buffer, 0, 0);
-            mesh->mesh_desc.setAttribArray(VFMT::ColorRGB_GUID, &out_model->color_buffer, 0, 0);
-            mesh->mesh_desc.setIndexArray(&mesh->index_buffer);
-            mesh->mesh_desc.setTopology(GPU_Topology::Triangles);
-            mesh->mesh_desc.setType(GPU_MESH_DESC_TYPE::GENERIC);
-
+            mesh->slice_name = std::to_string(imodel) + "/" + std::to_string(imesh);
             mesh->material = out_model->materials[vtxmesh.materialIdx];
 
             out_model->meshes.push_back(std::unique_ptr<MDLMesh>(mesh));

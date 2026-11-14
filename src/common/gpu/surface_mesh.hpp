@@ -27,8 +27,8 @@ struct gpuSurfaceMeshInit {
 
     const uint32_t*     indices = nullptr;
 
-    int vertex_count = 0;
-    int index_count = 0;
+    uint32_t vertex_count = 0;
+    uint32_t index_count = 0;
 };
 
 class gpuSurfaceMesh : public gpuMeshBase {
@@ -37,8 +37,6 @@ class gpuSurfaceMesh : public gpuMeshBase {
     gpuBuffer geom_buffer;
     gpuBuffer surf_buffer;
     gpuBuffer index_buffer;
-    unsigned int vertex_count = 0;
-    unsigned int index_count = 0;
 
     void updateView() {
         static gpuMeshVtxDesc vtx({
@@ -54,7 +52,7 @@ class gpuSurfaceMesh : public gpuMeshBase {
             &vtx,
             { 0 },
             { index_count > 0 ? index_buffer.getId() : 0, 0 },
-            GL_UNSIGNED_INT, 0,
+            GPU_IndexType::u32, 0,
             index_count > 0 ? index_count : vertex_count,
             0
         };

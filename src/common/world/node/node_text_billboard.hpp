@@ -5,7 +5,7 @@
 #include "world/world.hpp"
 #include "world/common_systems/scene_system.hpp"
 
-#include "gpu/gpu_text.hpp"
+#include "gpu/text_mesh.hpp"
 
 #include "resource/resource.hpp"
 
@@ -18,7 +18,7 @@ class TextBillboardNode : public TActorNode<SceneSystem>, public SceneProxy {
     ResourceRef<gpuMaterial> material;
     ResourceRef<gpuTexture2d> tex_font_atlas;
     ResourceRef<gpuTexture2d> tex_font_lookup;
-    std::unique_ptr<gpuText> gpu_text;
+    gpuTextMesh mesh;
 
     const float scale = .005f;
     std::shared_ptr<Font> font;
@@ -28,12 +28,13 @@ public:
         transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
 
         auto font = gpuGetAssetCache()->getDefaultFont();
-        gpu_text.reset(new gpuText(font));
-        gpu_text->setString("TextBillboard");
-        gpu_text->commit(.0f, scale);
+        mesh.setString("TextBillboard");
+        mesh.setFont(font);
+        mesh.commit(.0f, scale);
         
         ktImage imgFontAtlas;
         ktImage imgFontLookupTexture;
+        font->loadRange(0, 256);
         font->buildAtlas(&imgFontAtlas, &imgFontLookupTexture);
         
         tex_font_atlas = ResourceManager::get()->create<gpuTexture2d>("");
@@ -46,11 +47,11 @@ public:
 
         renderable.reset(new gpuRenderable);
         renderable->setMaterial(material.get());
-        renderable->setMeshDesc(gpu_text->getMeshDesc());
+        renderable->setMeshDesc(&mesh);
         renderable->attachParamBlock(transform_block);
         renderable->addSamplerOverride("texTextUVLookupTable", tex_font_lookup);
         renderable->addSamplerOverride("texFontAtlas", tex_font_atlas);
-        renderable->dbg_billboard = true;
+        //renderable->dbg_billboard = true;
         renderable->compile();
 
         gpuAddTransformSync(transform_block, getTransformHandle());
@@ -69,22 +70,22 @@ public:
         tex_font_lookup->setData(&imgFontLookupTexture);
         tex_font_lookup->setFilter(GPU_TEXTURE_FILTER_NEAREST);
 
-        gpu_text->setFont(fnt);
-        gpu_text->commit(.0f, scale);
+        mesh.setFont(fnt);
+        mesh.commit(.0f, scale);
 
-        renderable->setMeshDesc(gpu_text->getMeshDesc());
+        renderable->setMeshDesc(&mesh);
         renderable->compile();
     }
     [[cppi_decl, set("text")]]
     void setText(const std::string& text) {
-        gpu_text->setString(text);
-        gpu_text->commit(.0f, scale);
-        renderable->setMeshDesc(gpu_text->getMeshDesc());
+        mesh.setString(text);
+        mesh.commit(.0f, scale);
+        renderable->setMeshDesc(&mesh);
         renderable->compile();
     }
     [[cppi_decl, get("text")]]
     std::string getText() const {
-        return gpu_text->getString();
+        return mesh.getString();
     }
 
     void onDefault() override {

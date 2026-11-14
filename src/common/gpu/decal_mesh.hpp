@@ -16,13 +16,16 @@ class gpuDecalMesh : public gpuMeshBase {
             &vtx,
             { { vbuffer.getId(), 0 }, 0 },
             { 0, 0 },
-            GL_UNSIGNED_INT, 0,
+            GPU_IndexType::u32, 0,
             36,
             0
         };
     }
 public:
     gpuDecalMesh() {
+        vertex_count = 36;
+        index_count = 0;
+
         const gfxm::vec3 boxSize = gfxm::vec3(1.0f, 1.0f, 1.0f);
         const float width = boxSize.x;
         const float height = boxSize.y;

@@ -273,7 +273,7 @@ static void clearPass(
         if (depth) {
             setAttachment(desc.depth, *depth, layer);
         }
-        assert((n > 0 || depth) && "clearPass called with no targets");
+        assert((n_color_attachments > 0 || depth) && "clearPass called with no targets");
         auto& pool = rt->getRTPool()->getFboPool();
         fb = pool.acquire(desc);
     }

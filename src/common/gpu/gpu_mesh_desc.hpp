@@ -30,8 +30,6 @@ public:
 private:
     std::vector<AttribDesc> attribs;
     const gpuBuffer* index_array = 0;
-    int index_count     = 0;
-    int vertex_count    = 0;
     // ===================
     GPU_Topology topology = GPU_Topology::Triangles;
     GPU_MESH_DESC_TYPE mesh_type = GPU_MESH_DESC_TYPE::NONE;
@@ -67,7 +65,7 @@ private:
             view.index_stream.buf = index_array->getId();
             view.index_stream.offset = 0;
         }
-        //view.index_type = TODO
+        view.index_type = GPU_IndexType::u32;
 
         is_view_dirty = false;
     }

@@ -38,7 +38,7 @@ void gpuSurfaceMesh::setData(const gpuSurfaceMeshInit& data) {
         geom[i].bitan = data.bitan[i];
         surf[i].rgb = data.rgb[i];
         surf[i].uv = data.uv[i];
-        surf[i].uv2 = data.uv2[i];
+        surf[i].uv2 = data.uv2 ? data.uv2[i] : data.uv[i];
     }
 
     std::vector<uint32_t> inds(index_count);

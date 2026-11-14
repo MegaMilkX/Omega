@@ -75,11 +75,13 @@ public:
     std::unique_ptr<gpuCompiledRenderableDesc> compiled_desc;
     std::vector<bool> pass_states;
     std::vector<SamplerOverride> compiled_sampler_overrides;
+    gpuMeshSlice mesh_slice;
 
 private:
           gpuMaterial*              material        = nullptr;
     const gpuMeshBase*              mesh            = nullptr;
     const gpuInstancingDesc*        instancing_desc = nullptr;
+    std::string                     slice_name;
     
     gfxm::vec3 sort_hint; // Used to sort render commands only
 
@@ -159,6 +161,9 @@ public:
     gpuRenderable& setMeshDesc(const gpuMeshBase* m) {
         mesh = m;
         return *this;
+    }
+    void setSlice(const std::string& name) {
+        slice_name = name;
     }
     gpuRenderable& setInstancingDesc(const gpuInstancingDesc* instancing) {
         this->instancing_desc = instancing;

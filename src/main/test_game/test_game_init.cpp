@@ -997,4 +997,17 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
         actor->setTranslation(gfxm::vec3(-12.0f, 1.0f, 6.5f));
         getWorld()->spawn(actor);
     }
+
+    {
+        auto actor = new Actor;
+        auto text = actor->setRoot<TextBillboardNode>("root");
+        text->setText(R"(Lorem ipsum dolor sit amet, consectetur adipiscing elit,
+sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.)");
+        text->setFont(fontGet("fonts/OpenSans-Regular.ttf", 22));
+        actor->setTranslation(-10, 1, -3);
+        getWorld()->spawn(actor);
+    }
 }

@@ -9,8 +9,6 @@ class gpuSpriteMesh : public gpuMeshBase {
     GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer vbuffer;
     std::unique_ptr<gpuBuffer> ibuffer;
-    unsigned int vertex_count = 0;
-    unsigned int index_count = 0;
 
     void updateView() {
         static gpuMeshVtxDesc vtx({
@@ -21,7 +19,7 @@ class gpuSpriteMesh : public gpuMeshBase {
             &vtx,
             { { vbuffer.getId(), 0 }, 0 },
             { ibuffer ? ibuffer->getId() : 0, 0},
-            GL_UNSIGNED_INT, 0,
+            GPU_IndexType::u32, 0,
             ibuffer ? index_count : vertex_count,
             0
         };
