@@ -133,7 +133,7 @@ class sklmMeshComponent final : public sklmComponentT<sklmMeshInstance> {
     void onConstructInstance(sklmMeshInstance* inst, SkeletonInstance* skl_inst) override {
         auto bone_node = skl_inst->getBoneNode(bone_name.c_str());
         // Old
-        inst->scn_msh.setMeshDesc(mesh->getMeshDesc());
+        inst->scn_msh.setMesh(mesh->getMeshDesc());
         inst->scn_msh.setMaterial(material.get());
         inst->scn_msh.setTransformNode(bone_node);
         inst->scn_msh.getRenderable(0)->setRole(GPU_Role_Geometry);

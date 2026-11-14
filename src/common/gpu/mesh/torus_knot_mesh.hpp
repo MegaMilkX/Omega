@@ -8,13 +8,13 @@
 
 [[cppi_class]];
 class TorusKnotMesh : public Mesh {
-    gpuMesh gpu_mesh;
+    gpuSurfaceMesh mesh;
 
     void updateMesh() {
         Mesh3d mesh3d;
         meshGenerateTorusKnot(&mesh3d, u_segments, v_segments, pipe_radius, p, q);
-        gpu_mesh.setData(&mesh3d, GPU_MESH_DESC_TYPE::GENERIC);
-        gpu_mesh.setTopology(GPU_Topology::TriangleStrip);
+        mesh.setData(&mesh3d);
+        mesh.setTopology(GPU_Topology::TriangleStrip);
     }
 public:
     TYPE_ENABLE();
@@ -30,8 +30,6 @@ public:
         updateMesh();
     }
 
-    const gpuMeshDesc* getMeshDesc() const {
-        return gpu_mesh.getMeshDesc();
-    }
+    const gpuMeshBase* getMesh() const override { return &mesh; }
 };
 

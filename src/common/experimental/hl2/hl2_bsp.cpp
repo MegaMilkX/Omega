@@ -1030,7 +1030,7 @@ static void loadPropDynamic(valve_data& entity, HL2Scene* scene) {
 
         auto mo = new scnMeshObject();
         mo->setMaterial(mesh->material.get());
-        mo->setMeshDesc(&mesh->mesh_desc);
+        mo->setMesh(&mesh->mesh_desc);
         mo->setTransformNode(prop->transform_node.getHandle());
         prop->render_objects.push_back(std::unique_ptr<scnMeshObject>(mo));
     }
@@ -1253,7 +1253,7 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
                     auto mo = new scnMeshObject();
                     sprop->render_objects.push_back(std::unique_ptr<scnMeshObject>(mo));
                     mo->setMaterial(mesh->material.get());
-                    mo->setMeshDesc(&mesh->mesh_desc);
+                    mo->setMesh(&mesh->mesh_desc);
                     mo->setTransformNode(sprop->transform_node.getHandle());
                 }
 
@@ -1722,10 +1722,9 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
         mesh3d.setAttribArray(VFMT::Bitangent_GUID, mdata.binormals.data(), mdata.binormals.size() * sizeof(mdata.binormals[0]));
         mesh3d.setIndexArray(mdata.indices.data(), mdata.indices.size() * sizeof(uint32_t));
 
-        mesh.reset(new gpuMesh);
+        mesh.reset(new gpuSurfaceMesh);
         mesh->setData(&mesh3d);
         mesh->setTopology(GPU_Topology::Triangles);
-        mesh->setType(GPU_MESH_DESC_TYPE::GENERIC);
 
         std::string matpath = MKSTR("experimental/hl2/materials/" << face_set.material_name << ".vmt");
         if (!hl2LoadMaterial(matpath.c_str(), part->material)) {
@@ -1752,7 +1751,7 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
         part->transform_node.reset_acquire();
 
         part->render_object.reset(new scnMeshObject());
-        part->render_object->getRenderable(0)->setMeshDesc(part->mesh->getMeshDesc());
+        part->render_object->getRenderable(0)->setMeshDesc(part->mesh.get());
         part->render_object->getRenderable(0)->dbg_name = "brush";
         part->render_object->setTransformNode(part->transform_node.getHandle());
         part->render_object->setMaterial(part->material.get());

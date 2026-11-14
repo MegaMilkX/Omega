@@ -1,6 +1,62 @@
 #include "surface_mesh.hpp"
 
 
+void gpuSurfaceMesh::setVertices(const gpuSurfaceVtx* verts, int count) {
+    vertex_count = count;
+
+    std::vector<VGeom> geom;
+    std::vector<VSurf> surf;
+    geom.resize(count);
+    surf.resize(count);
+
+    for (int i = 0; i < count; ++i) {
+        auto& v = verts[i];
+        geom[i].pos = v.pos;
+        geom[i].norm = v.norm;
+        geom[i].tan = v.tan;
+        geom[i].bitan = v.bitan;
+        surf[i].rgb = v.rgb;
+        surf[i].uv = v.uv;
+        surf[i].uv2 = v.uv2;
+    }
+
+    geom_buffer.setArrayData(geom.data(), count * sizeof(geom[0]));
+    surf_buffer.setArrayData(surf.data(), count * sizeof(surf[0]));
+
+    updateView();
+}
+void gpuSurfaceMesh::setData(const gpuSurfaceMeshInit& data) {
+    vertex_count = data.vertex_count;
+    index_count = data.index_count;
+
+    std::vector<VGeom> geom(vertex_count);
+    std::vector<VSurf> surf(vertex_count);
+    for (int i = 0; i < vertex_count; ++i) {
+        geom[i].pos = data.pos[i];
+        geom[i].norm = data.norm[i];
+        geom[i].tan = data.tan[i];
+        geom[i].bitan = data.bitan[i];
+        surf[i].rgb = data.rgb[i];
+        surf[i].uv = data.uv[i];
+        surf[i].uv2 = data.uv2[i];
+    }
+
+    std::vector<uint32_t> inds(index_count);
+    for (int i = 0; i < index_count; ++i) {
+        inds[i] = data.indices[i];
+    }
+
+    geom_buffer.setArrayData(geom.data(), vertex_count * sizeof(geom[0]));
+    surf_buffer.setArrayData(surf.data(), vertex_count * sizeof(surf[0]));
+
+    if (index_count) {
+        index_buffer.setArrayData(inds.data(), index_count * sizeof(inds[0]));
+    } else {
+        index_buffer.setArrayData(nullptr, 0);
+    }
+
+    updateView();
+}
 void gpuSurfaceMesh::setData(const Mesh3d* m) {
     int vcount = m->getVertexCount();
     int icount = m->getIndexCount();

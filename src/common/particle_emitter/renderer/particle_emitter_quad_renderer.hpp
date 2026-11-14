@@ -5,6 +5,7 @@
 #include "resource/resource.hpp"
 #include "gpu/texture/texture2d.hpp"
 #include "gpu/gpu_shader_program.hpp"
+#include "gpu/mesh_base.hpp"
 #include "gpu/mesh/mesh_base.hpp"
 #include "gpu/mesh/cube_mesh.hpp"
 #include "gpu/gpu_material.hpp"
@@ -29,8 +30,8 @@ public:
     void setMaterial(const ResourceRef<gpuMaterial>& m) { mat = m; }
     ResourceRef<gpuMaterial> getMaterial() const { return mat; }
 
-    const gpuMeshDesc* getMeshDesc() const {
-        return mesh ? mesh->getMeshDesc() : nullptr;
+    const gpuMeshBase* getMeshDesc() const {
+        return mesh ? mesh->getMesh() : nullptr;
     }
 
     void onInstanceCreated(QuadParticleRendererInstance* inst) const override {
@@ -46,7 +47,7 @@ public:
 
         auto master = getMaster();
 
-        scn_mesh->setMeshDesc(master->getMeshDesc());
+        scn_mesh->setMesh(master->getMeshDesc());
         scn_mesh->setMaterial(master->getMaterial().get());
         scn_mesh->getRenderable(0)->setInstancingDesc(&pd->instDesc);
         scn_mesh->getRenderable(0)->dbg_billboard = true;

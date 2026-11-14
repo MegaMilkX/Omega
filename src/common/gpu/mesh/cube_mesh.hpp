@@ -2,24 +2,24 @@
 
 #include "cube_mesh.auto.hpp"
 #include "mesh_base.hpp"
-#include "gpu/gpu_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
 #include "mesh3d/generate_primitive.hpp"
 
 
 [[cppi_class]];
 class CubeMesh : public Mesh {
-    gpuMesh gpu_mesh;
+    gpuSurfaceMesh mesh;
 public:
     TYPE_ENABLE();
 
     CubeMesh() {
         Mesh3d mesh3d;
         meshGenerateCube(&mesh3d, 1, 1, 1);
-        gpu_mesh.setData(&mesh3d, GPU_MESH_DESC_TYPE::GENERIC);
+        mesh.setData(&mesh3d);
     }
 
-    const gpuMeshDesc* getMeshDesc() const {
-        return gpu_mesh.getMeshDesc();
+    const gpuMeshBase* getMesh() const override {
+        return &mesh;
     }
 };
 

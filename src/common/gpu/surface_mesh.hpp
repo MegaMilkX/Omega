@@ -4,6 +4,32 @@
 #include "gpu/gpu_buffer.hpp"
 #include "mesh3d/mesh3d.hpp"
 
+// Used to initialize gpuSurfaceMesh,
+// does not represent it's buffer layout
+struct gpuSurfaceVtx {
+    gfxm::vec3 pos;
+    gfxm::vec3 norm;
+    gfxm::vec3 tan;
+    gfxm::vec3 bitan;
+    uint32_t rgb; // ColorRGB, alpha gets ignored
+    gfxm::vec2 uv;
+    gfxm::vec2 uv2;
+};
+
+struct gpuSurfaceMeshInit {
+    const gfxm::vec3*   pos     = nullptr;
+    const gfxm::vec3*   norm    = nullptr;
+    const gfxm::vec3*   tan     = nullptr;
+    const gfxm::vec3*   bitan   = nullptr;
+    const uint32_t*     rgb     = nullptr; // ColorRGB, alpha gets ignored
+    const gfxm::vec2*   uv      = nullptr;
+    const gfxm::vec2*   uv2     = nullptr;
+
+    const uint32_t*     indices = nullptr;
+
+    int vertex_count = 0;
+    int index_count = 0;
+};
 
 class gpuSurfaceMesh : public gpuMeshBase {
     mutable gpuMeshView view;
@@ -62,6 +88,7 @@ public:
 
     void setTopology(GPU_Topology t) { topology = t; }
 
+    void setVertices(const gpuSurfaceVtx* verts, int count);
     void setVertices(VGeom* geom, VSurf* surf, int count) {
         geom_buffer.setArrayData(geom, count * sizeof(geom[0]));
         surf_buffer.setArrayData(surf, count * sizeof(surf[0]));
@@ -73,6 +100,7 @@ public:
         index_count = count;
         updateView();
     }
+    void setData(const gpuSurfaceMeshInit& data);
     void setData(const Mesh3d* m);
 
     // TODO: remove these

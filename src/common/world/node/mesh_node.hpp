@@ -63,7 +63,7 @@ public:
         if (is_dirty) {
             renderable.clear();
             if(mesh) {
-                renderable.setMeshDesc(mesh->getMeshDesc());
+                renderable.setMeshDesc(mesh->getMesh());
             }
             if (material) {
                 renderable.setMaterial(material.get());

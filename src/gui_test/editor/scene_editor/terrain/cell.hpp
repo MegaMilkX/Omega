@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "gpu/gpu_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
 #include "gpu/gpu_renderable.hpp"
 #include "gpu/default_instancing_desc.hpp"
 #include "gpu/param_block/transform_block.hpp"
@@ -27,7 +27,7 @@ struct TerrainCell {
     std::vector<TerrainDecoration> decorations;
 
     // Preview
-    gpuMesh mesh;
+    gpuSurfaceMesh mesh; // TODO: gpuTerrainMesh?
     gpuRenderable renderable;
     gpuTransformBlock* transform_block = nullptr;
 

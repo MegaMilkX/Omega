@@ -1,10 +1,11 @@
 #pragma once
 
 #include "mesh_base.auto.hpp"
+#include "reflection/reflection.hpp"
 #include "resource_manager/resource.hpp"
 #include "resource_manager/resource_root.hpp"
 #include "resource_manager/loadable.hpp"
-#include "gpu/gpu_mesh_desc.hpp"
+#include "gpu/mesh_base.hpp"
 
 
 [[cppi_class]];
@@ -17,7 +18,7 @@ public:
     TYPE_ENABLE();
 
     // TODO: getMeshDesc must be pure virtual, default resource backend doesn't allow it to be
-    virtual const gpuMeshDesc* getMeshDesc() const { return nullptr; };
+    virtual const gpuMeshBase* getMesh() const { return nullptr; };
 
     bool load(byte_reader&) override {
         return true;

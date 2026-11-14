@@ -21,8 +21,8 @@ public:
         //getRenderable(0)->setRole(GPU_Role_Geometry);
         getRenderable(0)->attachParamBlock(transform_block);
     }
-    void setMeshDesc(const gpuMeshDesc* desc) {
-        getRenderable(0)->setMeshDesc(desc);
+    void setMesh(const gpuMeshBase* msh) {
+        getRenderable(0)->setMeshDesc(msh);
     }
     void setMaterial(gpuMaterial* mat) {
         getRenderable(0)->setMaterial(mat);

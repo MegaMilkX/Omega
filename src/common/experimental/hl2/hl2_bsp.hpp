@@ -2,7 +2,7 @@
 
 #include "scene/scene.hpp"
 #include "hl2_mdl.hpp"
-#include "gpu/gpu_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
 #include "gpu/gpu_renderable.hpp"
 #include "gpu/render_bucket.hpp"
 #include "world/world.hpp"
@@ -14,8 +14,7 @@
 
 
 struct hl2BSPPart {
-    std::unique_ptr<gpuMesh> mesh;
-    //std::unique_ptr<gpuGeometryRenderable> renderable;
+    std::unique_ptr<gpuSurfaceMesh> mesh;
     ResourceRef<gpuMaterial> material;
     std::unique_ptr<scnMeshObject> render_object;
     HSHARED<TransformNode> transform_node;

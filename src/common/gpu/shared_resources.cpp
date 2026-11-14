@@ -45,24 +45,19 @@ gpuDecalMesh* gpuSharedResources::getDecalUnitCube() {
     }
     return mesh_decal_cube.get();
 }
-gpuMesh* gpuSharedResources::getQuad() {
+gpuSpriteMesh* gpuSharedResources::getQuad() {
     if (!mesh_quad) {
-        mesh_quad.reset(new gpuMesh);
+        mesh_quad.reset(new gpuSpriteMesh);
 
-        float vertices[] = {
-            -.5f, -.5f, 0,
-            0.5f, -.5f, 0,
-            -.5f, 0.5f, 0,
-            0.5f, 0.5f, 0
+        gpuSpriteMesh::Vertex vertices[] = {
+            { { -.5f, -.5f, 0 }, { .0f, .0f } },
+            { { 0.5f, -.5f, 0 }, { 1.f, .0f } },
+            { { -.5f, 0.5f, 0 }, { .0f, 1.f } },
+            { { 0.5f, 0.5f, 0 }, { 1.f, 1.f } }
         };
-        float uvs[] = { .0f, .0f, 1.f, .0f,   .0f, 1.f, 1.f, 1.f };
-        
-        Mesh3d mesh3d;
-        mesh3d.setAttribArray(VFMT::Position_GUID, vertices, sizeof(vertices));
-        mesh3d.setAttribArray(VFMT::UV_GUID, uvs, sizeof(uvs));
-        
-        mesh_quad->setData(&mesh3d, GPU_MESH_DESC_TYPE::SPRITE);
-        mesh_quad->setTopology(GPU_Topology::TriangleStrip);        
+
+        mesh_quad->setVertices(vertices, sizeof(vertices) / sizeof(vertices[0]));
+        mesh_quad->setTopology(GPU_Topology::TriangleStrip);
     }
     return mesh_quad.get();
 }

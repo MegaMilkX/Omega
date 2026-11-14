@@ -175,7 +175,7 @@ public:
         //trailInstanceBuffer.setArrayData(instance_data.data(), instance_data.size() * sizeof(instance_data[0]));
         instDesc.setInstanceCount(0);
 
-        scn_mesh->setMeshDesc(&meshDesc);
+        scn_mesh->setMesh(&meshDesc);
         scn_mesh->setMaterial(mat.get());
         scn_mesh->getRenderable(0)->setInstancingDesc(&instDesc);
         //renderable.reset(new gpuRenderable(mat, &meshDesc, &instDesc));

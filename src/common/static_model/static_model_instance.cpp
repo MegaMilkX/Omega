@@ -9,7 +9,7 @@ StaticModelInstance::StaticModelInstance(StaticModel* static_model)
         auto mesh = static_model->getMesh(i);
         
         scnMeshObject* mo = new scnMeshObject;
-        mo->setMeshDesc(mesh->getMeshDesc());
+        mo->setMesh(mesh->getMeshDesc());
         mo->setTransformNode(transform);
         mo->setMaterial(static_model->getMaterial(static_model->getMaterialIndex(i)));
         

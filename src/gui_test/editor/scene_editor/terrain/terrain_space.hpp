@@ -277,7 +277,6 @@ class TerrainSceneSpace : public SceneSpace {
         mesh3d.setAttribArray(VFMT::ColorRGB_GUID, colors.data(), colors.size() * sizeof(colors[0]));
         mesh3d.setIndexArray(indices.data(), indices.size() * sizeof(indices[0]));
         mesh.setData(&mesh3d);
-        mesh.setType(GPU_MESH_DESC_TYPE::GENERIC);
 
         if (cell->transform_block) {
             gpuGetDevice()->destroyParamBlock(cell->transform_block);
@@ -288,7 +287,7 @@ class TerrainSceneSpace : public SceneSpace {
         transform_block->setTransform(gfxm::translate(gfxm::mat4(1.f), gfxm::vec3(CELL_X, 0, CELL_Z)), false);
         renderable.attachParamBlock(transform_block);
         renderable.setMaterial(terrain_material.get());
-        renderable.setMeshDesc(mesh.getMeshDesc());
+        renderable.setMeshDesc(&mesh);
         renderable.compile();
     }
 

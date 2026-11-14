@@ -18,6 +18,8 @@
 #include "resource_manager/resource_manager.hpp"
 
 #include "collision/shape/triangle_mesh.hpp"
+#include "gpu/surface_mesh.hpp"
+#include "gpu/sprite_mesh.hpp"
 
 
 class GuiCsgWindow : public GuiWindow {
@@ -47,14 +49,15 @@ class GuiCsgWindow : public GuiWindow {
 
     struct Mesh {
         csgMaterial* material = 0;
-        gpuBuffer vertex_buffer;
+        gpuSurfaceMesh surf_mesh;
+        /*gpuBuffer vertex_buffer;
         gpuBuffer normal_buffer;
         gpuBuffer tangent_buffer;
         gpuBuffer bitangent_buffer;
         gpuBuffer color_buffer;
         gpuBuffer uv_buffer;
         gpuBuffer uv_lightmap_buffer;
-        gpuBuffer index_buffer;
+        gpuBuffer index_buffer;*/
 
         std::vector<gfxm::vec3> lm_vertices;
         std::vector<gfxm::vec3> lm_normals;
@@ -67,7 +70,6 @@ class GuiCsgWindow : public GuiWindow {
 
         ResourceRef<gpuTexture2d> albedo;
 
-        std::unique_ptr<gpuMeshDesc> mesh_desc;
         gpuUniformBuffer* renderable_ubuf = 0;
         gpuRenderable renderable;
 
@@ -84,11 +86,7 @@ class GuiCsgWindow : public GuiWindow {
     struct ReferenceImage {
         gfxm::mat4 transform;
 
-        gpuBuffer vertex_buffer;
-        gpuBuffer uv_buffer;
-
-        std::unique_ptr<gpuMeshDesc> mesh_desc;
-
+        gpuSpriteMesh mesh;
         HSHARED<gpuMaterial> material;
         gpuUniformBuffer* renderable_ubuf = 0;
         gpuRenderable renderable;
@@ -116,31 +114,17 @@ class GuiCsgWindow : public GuiWindow {
         width = 10;
         height = width / wh_ratio;
 
-        float vertices[] = {
-            -width * .5f, .0f, height * .5f,
-            width * .5f, .0f, height * .5f,
-            width * .5f, .0f, -height * .5f,
-            width * .5f, .0f, -height * .5f,
-            -width * .5f, .0f, -height * .5f,
-            -width * .5f, .0f, height * .5f,
-        };
-        float uvs[] = {
-            .0f, .0f,
-            1.f, .0f,
-            1.f, 1.f,
-            1.f, 1.f,
-            .0f, 1.f,
-            .0f, .0f,
+        gpuSpriteMesh::Vertex vertices[] = {
+            { { -width * .5f, .0f, height * .5f }, { .0f, .0f } },
+            { { width * .5f, .0f, height * .5f }, { 1.f, .0f } },
+            { { width * .5f, .0f, -height * .5f }, { 1.f, 1.f } },
+            { { width * .5f, .0f, -height * .5f }, { 1.f, 1.f } },
+            { { -width * .5f, .0f, -height * .5f }, { .0f, 1.f } },
+            { { -width * .5f, .0f, height * .5f }, { .0f, .0f } }
         };
 
-        ref_image->vertex_buffer.setArrayData(vertices, sizeof(vertices));
-        ref_image->uv_buffer.setArrayData(uvs, sizeof(uvs));
-
-        ref_image->mesh_desc.reset(new gpuMeshDesc);
-        ref_image->mesh_desc->setAttribArray(VFMT::Position_GUID, &ref_image->vertex_buffer, 0);
-        ref_image->mesh_desc->setAttribArray(VFMT::UV_GUID, &ref_image->uv_buffer, 0);
-        ref_image->mesh_desc->setVertexCount(6);
-        ref_image->mesh_desc->setTopology(GPU_Topology::Triangles);
+        ref_image->mesh.setVertices(vertices, 6);
+        ref_image->mesh.setTopology(GPU_Topology::Triangles);
 
         ref_image->material.reset_acquire();
         auto pass = ref_image->material->addPass("Overlay");
@@ -151,7 +135,7 @@ class GuiCsgWindow : public GuiWindow {
         ref_image->material->compile();
 
         ref_image->renderable.setMaterial(ref_image->material.get());
-        ref_image->renderable.setMeshDesc(ref_image->mesh_desc.get());
+        ref_image->renderable.setMeshDesc(&ref_image->mesh);
         ref_image->renderable_ubuf = gpuGetPipeline()->createUniformBuffer(UNIFORM_BUFFER_MODEL);
         ref_image->renderable.attachUniformBuffer(ref_image->renderable_ubuf);
         ref_image->renderable_ubuf->setMat4(ref_image->renderable_ubuf->getDesc()->getUniform(UNIFORM_MODEL_TRANSFORM), transform);
@@ -750,35 +734,29 @@ public:
                 csgMeshData* mesh = shape->triangulated_meshes[j].get();
                 auto display_mesh = new Mesh;
 
-                display_mesh->vertex_buffer.setArrayData(mesh->vertices.data(), mesh->vertices.size() * sizeof(mesh->vertices[0]));
-                display_mesh->normal_buffer.setArrayData(mesh->normals.data(), mesh->normals.size() * sizeof(mesh->normals[0]));
-                display_mesh->tangent_buffer.setArrayData(mesh->tangents.data(), mesh->tangents.size() * sizeof(mesh->tangents[0]));
-                display_mesh->bitangent_buffer.setArrayData(mesh->bitangents.data(), mesh->bitangents.size() * sizeof(mesh->bitangents[0]));
-                display_mesh->color_buffer.setArrayData(mesh->colors.data(), mesh->colors.size() * sizeof(mesh->colors[0]));
-                display_mesh->uv_buffer.setArrayData(mesh->uvs.data(), mesh->uvs.size() * sizeof(mesh->uvs[0]));
-                display_mesh->uv_lightmap_buffer.setArrayData(mesh->uvs_lightmap.data(), mesh->uvs_lightmap.size() * sizeof(mesh->uvs_lightmap[0]));
-                display_mesh->index_buffer.setArrayData(mesh->indices.data(), mesh->indices.size() * sizeof(mesh->indices[0]));
-
                 display_mesh->lm_vertices = mesh->vertices;
                 display_mesh->lm_normals = mesh->normals;
                 display_mesh->lm_uv = mesh->uvs_lightmap;
                 display_mesh->lm_indices = mesh->indices;
-
-                display_mesh->mesh_desc.reset(new gpuMeshDesc);
-                display_mesh->mesh_desc->setTopology(GPU_Topology::Triangles);
-                display_mesh->mesh_desc->setAttribArray(VFMT::Position_GUID, &display_mesh->vertex_buffer, 0);
-                display_mesh->mesh_desc->setAttribArray(VFMT::Normal_GUID, &display_mesh->normal_buffer, 0);
-                display_mesh->mesh_desc->setAttribArray(VFMT::Tangent_GUID, &display_mesh->tangent_buffer, 0);
-                display_mesh->mesh_desc->setAttribArray(VFMT::Bitangent_GUID, &display_mesh->bitangent_buffer, 0);
-                display_mesh->mesh_desc->setAttribArray(VFMT::ColorRGB_GUID, &display_mesh->color_buffer, 4);
-                display_mesh->mesh_desc->setAttribArray(VFMT::UV_GUID, &display_mesh->uv_buffer, 0);
-                display_mesh->mesh_desc->setAttribArray(VFMT::UVLightmap_GUID, &display_mesh->uv_lightmap_buffer, 0);
-                display_mesh->mesh_desc->setIndexArray(&display_mesh->index_buffer);
-                display_mesh->mesh_desc->setType(GPU_MESH_DESC_TYPE::GENERIC);
+                
+                gpuSurfaceMeshInit init {
+                    .pos = mesh->vertices.data(),
+                    .norm = mesh->normals.data(),
+                    .tan = mesh->tangents.data(),
+                    .bitan = mesh->bitangents.data(),
+                    .rgb = mesh->colors.data(),
+                    .uv = mesh->uvs.data(),
+                    .uv2 = mesh->uvs_lightmap.data(),
+                    .indices = mesh->indices.data(),
+                    .vertex_count = int(mesh->vertices.size()),
+                    .index_count = int(mesh->indices.size())
+                };
+                display_mesh->surf_mesh.setData(init);
+                display_mesh->surf_mesh.setTopology(GPU_Topology::Triangles);
                 display_mesh->material = mesh->material;
                 
                 display_mesh->renderable.setRole(GPU_Role_Geometry);
-                display_mesh->renderable.setMeshDesc(display_mesh->mesh_desc.get());
+                display_mesh->renderable.setMeshDesc(&display_mesh->surf_mesh);
                 if (mesh->material && mesh->material->gpu_material) {
                     display_mesh->renderable.setMaterial(mesh->material->gpu_material.get());
                 } else {
