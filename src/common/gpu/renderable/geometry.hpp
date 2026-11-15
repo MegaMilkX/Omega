@@ -12,7 +12,7 @@ public:
     gpuGeoRenderable(gpuGeoRenderable&&) noexcept = default;
     gpuGeoRenderable& operator=(const gpuGeoRenderable&) = delete;
     gpuGeoRenderable& operator=(gpuGeoRenderable&&) noexcept = default;
-    gpuGeoRenderable(gpuMaterial* mat, const gpuMeshBase* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname");
+    gpuGeoRenderable(gpuMaterial* mat, const gpuMeshInterface* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname");
     ~gpuGeoRenderable();
 
     gpuTransformBlock* getTransformBlock() { return transform_block; }

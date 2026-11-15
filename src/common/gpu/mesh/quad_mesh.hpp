@@ -11,6 +11,6 @@ class QuadMesh : public Mesh {
 public:
     TYPE_ENABLE();
 
-    const gpuMeshBase* getMesh() const override;
+    const gpuMeshInterface* getMesh() const override;
 };
 

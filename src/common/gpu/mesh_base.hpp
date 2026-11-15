@@ -14,13 +14,13 @@ struct gpuMeshSlice {
     uint32_t base_vertex = 0; // only for indexed meshes
 };
 
-class gpuMeshBase {
+class gpuMeshInterface {
     std::unordered_map<std::string, gpuMeshSlice> slices;
 protected:
     uint32_t vertex_count = 0;
     uint32_t index_count  = 0;
 public:
-    virtual ~gpuMeshBase() {}
+    virtual ~gpuMeshInterface() {}
 
     virtual const gpuMeshView*  getView() const = 0;
     virtual GPU_MESH_DESC_TYPE  getType() const = 0;

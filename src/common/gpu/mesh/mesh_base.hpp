@@ -18,7 +18,7 @@ public:
     TYPE_ENABLE();
 
     // TODO: getMeshDesc must be pure virtual, default resource backend doesn't allow it to be
-    virtual const gpuMeshBase* getMesh() const { return nullptr; };
+    virtual const gpuMeshInterface* getMesh() const { return nullptr; };
 
     bool load(byte_reader&) override {
         return true;

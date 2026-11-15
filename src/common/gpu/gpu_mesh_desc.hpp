@@ -19,7 +19,7 @@
 
 #include "gpu/mesh_base.hpp"
 
-class gpuMeshDesc : public gpuMeshBase {
+class gpuMeshDesc : public gpuMeshInterface {
 public:
     struct AttribDesc {
         VFMT::GUID guid;

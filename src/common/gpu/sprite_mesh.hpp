@@ -4,7 +4,7 @@
 #include "gpu/gpu_buffer.hpp"
 
 
-class gpuSpriteMesh : public gpuMeshBase {
+class gpuSpriteMesh : public gpuMeshInterface {
     mutable gpuMeshView view;
     GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer vbuffer;

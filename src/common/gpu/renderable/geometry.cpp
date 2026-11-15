@@ -13,7 +13,7 @@ gpuGeoRenderable::gpuGeoRenderable() {
     transform_block = gpuGetDevice()->createParamBlock<gpuTransformBlock>();
     attachParamBlock(transform_block);
 }
-gpuGeoRenderable::gpuGeoRenderable(gpuMaterial* mat, const gpuMeshBase* mesh, const gpuInstancingDesc* instancing, const char* dbg_name) {
+gpuGeoRenderable::gpuGeoRenderable(gpuMaterial* mat, const gpuMeshInterface* mesh, const gpuInstancingDesc* instancing, const char* dbg_name) {
     setMaterial(mat);
     setMeshDesc(mesh);
     setInstancingDesc(instancing);

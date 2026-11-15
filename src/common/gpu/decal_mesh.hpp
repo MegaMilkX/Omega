@@ -4,7 +4,7 @@
 #include "gpu/gpu_buffer.hpp"
 
 
-class gpuDecalMesh : public gpuMeshBase {
+class gpuDecalMesh : public gpuMeshInterface {
     mutable gpuMeshView view;
     gpuBuffer vbuffer;
     

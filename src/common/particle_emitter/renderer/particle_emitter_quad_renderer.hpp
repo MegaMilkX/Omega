@@ -30,7 +30,7 @@ public:
     void setMaterial(const ResourceRef<gpuMaterial>& m) { mat = m; }
     ResourceRef<gpuMaterial> getMaterial() const { return mat; }
 
-    const gpuMeshBase* getMeshDesc() const {
+    const gpuMeshInterface* getMeshDesc() const {
         return mesh ? mesh->getMesh() : nullptr;
     }
 

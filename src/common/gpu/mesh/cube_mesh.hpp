@@ -18,7 +18,7 @@ public:
         mesh.setData(&mesh3d);
     }
 
-    const gpuMeshBase* getMesh() const override {
+    const gpuMeshInterface* getMesh() const override {
         return &mesh;
     }
 };

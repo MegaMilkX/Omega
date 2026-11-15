@@ -7,7 +7,7 @@
 #include "skeleton/skeleton_instance.hpp"
 
 
-class gpuSkinMesh : public gpuMeshBase {
+class gpuSkinMesh : public gpuMeshInterface {
     gpuMeshView view;
     const gpuSurfaceMesh* mesh = nullptr;
     const gpuSkinSource* source = nullptr;

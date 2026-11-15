@@ -79,7 +79,7 @@ public:
 
 private:
           gpuMaterial*              material        = nullptr;
-    const gpuMeshBase*              mesh            = nullptr;
+    const gpuMeshInterface*         mesh            = nullptr;
     const gpuInstancingDesc*        instancing_desc = nullptr;
     std::string                     slice_name;
     
@@ -101,7 +101,7 @@ public:
     gpuRenderable(gpuRenderable&&) noexcept = default;
     gpuRenderable& operator=(const gpuRenderable&) = delete;
     gpuRenderable& operator=(gpuRenderable&&) noexcept = default;
-    gpuRenderable(gpuMaterial* mat, const gpuMeshBase* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname")
+    gpuRenderable(gpuMaterial* mat, const gpuMeshInterface* mesh, const gpuInstancingDesc* instancing = 0, const char* dbg_name = "noname")
     : material(mat), mesh(mesh), instancing_desc(instancing), dbg_name(dbg_name) {
         compile();
     }
@@ -145,7 +145,7 @@ public:
     const gpuMaterial* getMaterial() const {
         return material;
     }
-    const gpuMeshBase* getMeshDesc() const {
+    const gpuMeshInterface* getMeshDesc() const {
         return mesh;
     }
     const gpuInstancingDesc* getInstancingDesc() const {
@@ -158,7 +158,7 @@ public:
         material_version = -1;
         return *this;
     }
-    gpuRenderable& setMeshDesc(const gpuMeshBase* m) {
+    gpuRenderable& setMeshDesc(const gpuMeshInterface* m) {
         mesh = m;
         return *this;
     }

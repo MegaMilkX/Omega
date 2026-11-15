@@ -30,6 +30,6 @@ public:
         updateMesh();
     }
 
-    const gpuMeshBase* getMesh() const override { return &mesh; }
+    const gpuMeshInterface* getMesh() const override { return &mesh; }
 };
 

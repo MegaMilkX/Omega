@@ -3,6 +3,6 @@
 #include "gpu/gpu.hpp"
 
 
-const gpuMeshBase* QuadMesh::getMesh() const {
+const gpuMeshInterface* QuadMesh::getMesh() const {
     return gpuGetDevice()->getSharedResources()->getQuad();
 }

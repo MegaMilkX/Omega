@@ -9,7 +9,7 @@
 #include "resource_manager/resource_ref.hpp"
 
 
-class gpuTextMesh : public gpuMeshBase {
+class gpuTextMesh : public gpuMeshInterface {
     mutable gpuMeshView view;
     gpuBuffer vbuffer;
 

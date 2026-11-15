@@ -136,7 +136,7 @@ static void resolveMaterialParams(GPU_INTERMEDIATE_PASS_DESC* pass, const gpuMat
     pass->blend_mode = blending;
     pass->draw_flags = draw_flags;
 }
-void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshBase* mesh, const gpuMaterial* mat) {
+void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshInterface* mesh, const gpuMaterial* mat) {
     if (!mesh) {
         return;
     }
@@ -209,7 +209,7 @@ bool gpuCompileRenderablePasses(
     gpuCompiledRenderableDesc* binding,
     const gpuRenderable* renderable,
     const gpuMaterial* material,
-    const gpuMeshBase* mesh,
+    const gpuMeshInterface* mesh,
     const gpuInstancingDesc* inst_desc
 ) {
     assert(mesh);

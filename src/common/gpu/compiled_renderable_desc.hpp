@@ -41,13 +41,13 @@ bool gpuMakeVaoDesc(
 
 class gpuRenderable;
 class gpuMaterial;
-class gpuMeshBase;
+class gpuMeshInterface;
 class gpuInstancingDesc;
 bool gpuCompileRenderablePasses(
     gpuCompiledRenderableDesc* binding,
     const gpuRenderable* renderable,
     const gpuMaterial* material,
-    const gpuMeshBase* mesh,
+    const gpuMeshInterface* mesh,
     const gpuInstancingDesc* inst_desc = 0
 );
 

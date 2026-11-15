@@ -31,7 +31,7 @@ struct gpuSurfaceMeshInit {
     uint32_t index_count = 0;
 };
 
-class gpuSurfaceMesh : public gpuMeshBase {
+class gpuSurfaceMesh : public gpuMeshInterface {
     mutable gpuMeshView view;
     GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer geom_buffer;
