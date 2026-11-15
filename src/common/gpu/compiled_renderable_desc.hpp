@@ -1,10 +1,12 @@
 #pragma once
 
+#include "gpu/gpu_types.hpp"
 #include "gpu/draw_state_types.hpp"
 #include "handle/hshared.hpp"
 #include "gpu/gpu_shader_program.hpp"
 #include "gpu/common/shader_sampler_set.hpp"
 #include "gpu/vao/vao_desc.hpp"
+#include "gpu/mesh_view.hpp"
 
 
 struct gpuCompiledRenderableDesc {
@@ -39,7 +41,7 @@ bool gpuMakeVaoDesc(
 
 class gpuRenderable;
 class gpuMaterial;
-class gpuMeshDesc;
+class gpuMeshBase;
 class gpuInstancingDesc;
 bool gpuCompileRenderablePasses(
     gpuCompiledRenderableDesc* binding,

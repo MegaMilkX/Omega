@@ -6,6 +6,7 @@
 #include "gpu/gpu_material.hpp"
 #include "resource_manager/resource_manager.hpp"
 #include "gpu/vao/vao_desc.hpp"
+#include "gpu/mesh_base.hpp"
 
 
 void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops) {
@@ -141,11 +142,7 @@ void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshBa
     }
 
     GPU_RenderDomain domain = meshDescTypeToRenderDomain(mesh->getType());
-    PassResolution reso = {};
-    if (!getDefaultPassResolution(domain, reso)) {
-        reso = error_pass_resolution;
-        mat = nullptr;
-    }
+    PassResolution reso = mesh->resolvePass();
 
     if (mat) {
         if (!mat->resolvePass(domain, reso)) {

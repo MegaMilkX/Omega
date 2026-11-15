@@ -1007,6 +1007,7 @@ Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliqu
 Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
 Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.)");
         text->setFont(fontGet("fonts/OpenSans-Regular.ttf", 22));
+        text->setMaterial(loadResource<gpuMaterial>("materials/text"));
         actor->setTranslation(-10, 1, -3);
         getWorld()->spawn(actor);
     }

@@ -52,31 +52,6 @@ inline void glxProgramSetTextureUniforms(GLuint program, const TL::LAYOUT_DESC* 
     glUseProgram(0);
 }
 
-#include <unordered_map>
-#include <memory>
-#include "gpu/gpu_mesh_desc.hpp"
-#include "gpu/gpu_instancing_desc.hpp"
-
-struct gpuMeshBindingKey {
-    const gpuMeshDesc* a;
-    const gpuInstancingDesc* b;
-
-    bool operator==(const gpuMeshBindingKey& other) const {
-        return a == other.a && b == other.b;
-    }
-};
-template<>
-struct std::hash<gpuMeshBindingKey> {
-    size_t operator()(const gpuMeshBindingKey& k) const {
-        size_t ha = std::hash<const gpuMeshDesc*>()(k.a);
-        size_t hb = std::hash<const gpuInstancingDesc*>()(k.b);
-        if (ha != hb) {
-            ha = ha ^ hb;
-        }
-        return ha;
-    }
-};
-
 struct UNIFORM_INFO {
     std::string name;
     int location = 0;

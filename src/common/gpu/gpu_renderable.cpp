@@ -237,58 +237,11 @@ void gpuRenderable::compile() {
         glUseProgram(prog->getId());
         GL_CHECK(;);
 
-        // Set default textures
-        /*
-        for (int j = 0; j < prog->getSamplerCount(); ++j) {
-            const std::string& name = prog->getSamplerName(j);
-            //int idx = material->getSamplerIdx(name.c_str());
-            //if (idx < 0) {
-                int slot = prog->getDefaultSamplerSlot(name.c_str());
-                if (slot < 0) {
-                    continue;
-                }
-                ResourceRef<gpuTexture2d> htex = getDefaultTexture(name.c_str());
-                if (htex) {
-                    ShaderSamplerSet::Sampler sampler;
-                    sampler.source = SHADER_SAMPLER_SOURCE_GPU;
-                    sampler.type = SHADER_SAMPLER_TEXTURE2D;
-                    sampler.slot = slot;
-                    sampler.texture_id = htex->getId();
-                    rdr_pass->sampler_set.add(sampler);
-                }
-            //}
-        }*/
+        mesh->applySamplers(prog, rdr_pass->sampler_set);
 
         if(material) {
             sort_bias = material->getSortBias();
-
             material->applySamplers(prog, rdr_pass->sampler_set);
-
-            // Texture2d samplers
-            /*
-            for (int j = 0; j < material->samplerCount(); ++j) {
-                std::string sampler_name = material->getSamplerName(j);
-                const auto& htex = material->getSampler(j);
-
-                if (!htex) {
-                    LOG_ERR("Renderable: Sampler " << sampler_name << " is present in material but invalid");
-                    continue;
-                }
-
-                int slot = prog->getDefaultSamplerSlot(sampler_name.c_str());
-                if (slot < 0) {
-                    continue;
-                }
-
-                GLuint texture_id = htex->getId();
-
-                ShaderSamplerSet::Sampler sampler;
-                sampler.source = SHADER_SAMPLER_SOURCE_GPU;
-                sampler.type = SHADER_SAMPLER_TEXTURE2D;
-                sampler.slot = slot;
-                sampler.texture_id = texture_id;
-                rdr_pass->sampler_set.add(sampler);
-            }*/
 
             // Texture buffer samplers
             for (int j = 0; j < material->bufferSamplerCount(); ++j) {

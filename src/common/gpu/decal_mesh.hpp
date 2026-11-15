@@ -59,4 +59,7 @@ public:
     const gpuMeshView*  getView() const override { return &view; }
     virtual GPU_MESH_DESC_TYPE  getType() const override { return GPU_MESH_DESC_TYPE::DECAL; }
     virtual GPU_Topology        getTopology() const override { return GPU_Topology::Triangles; }
+    PassResolution      resolvePass() const override {
+        return { "Decals_GBuffer", GPU_BLEND_MODE::OVERWRITE, GPU_BACKFACE_CULLING, false };
+    }
 };

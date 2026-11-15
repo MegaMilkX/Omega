@@ -5,6 +5,8 @@
 #include "gpu/gpu_buffer.hpp"
 #include "text_layout/text_layout.hpp"
 #include "typeface/font.hpp"
+#include "gpu/texture/texture2d.hpp"
+#include "resource_manager/resource_ref.hpp"
 
 
 class gpuTextMesh : public gpuMeshBase {
@@ -15,6 +17,8 @@ class gpuTextMesh : public gpuMeshBase {
     std::shared_ptr<Font> font;
     std::string str;
     gfxm::vec2 bounding_size;
+    ResourceRef<gpuTexture2d> tex_font_atlas;
+    ResourceRef<gpuTexture2d> tex_font_lookup;
 
     struct Vertex {
         gfxm::vec3 pos;
@@ -47,6 +51,10 @@ public:
     const gpuMeshView*  getView() const override { return &view; }
     GPU_MESH_DESC_TYPE  getType() const override { return GPU_MESH_DESC_TYPE::TEXT; }
     GPU_Topology        getTopology() const override { return GPU_Topology::Triangles; }
+    void                applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) const override;
+    PassResolution      resolvePass() const override {
+        return { "VFX", GPU_BLEND_MODE::BLEND, 0, true };
+    }
 
     void setFont(const std::shared_ptr<Font>& fnt) {
         this->font = fnt;

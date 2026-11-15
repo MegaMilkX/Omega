@@ -5,6 +5,7 @@
 #include "math/gfxm.hpp"
 #include "platform/gl/glextutil.h"
 #include "util/strid.hpp"
+#include "gpu/gpu_types.hpp"
 #include "gpu_shader_program.hpp"
 #include "gpu/common/shader_sampler_set.hpp"
 #include "shader_interface.hpp"
