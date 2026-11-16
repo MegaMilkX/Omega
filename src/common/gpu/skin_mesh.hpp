@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 #include "gpu/surface_mesh.hpp"
 #include "gpu/skin_source.hpp"
 #include "gpu/skinning/skinning_compute.hpp"

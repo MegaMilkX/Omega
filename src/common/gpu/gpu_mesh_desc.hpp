@@ -17,7 +17,7 @@
 
 #include "gpu/shader_set.hpp"
 
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 
 class gpuMeshDesc : public gpuMeshInterface {
 public:

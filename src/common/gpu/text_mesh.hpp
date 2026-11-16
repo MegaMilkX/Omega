@@ -1,7 +1,7 @@
 #pragma once
 
 
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 #include "gpu/gpu_buffer.hpp"
 #include "text_layout/text_layout.hpp"
 #include "typeface/font.hpp"

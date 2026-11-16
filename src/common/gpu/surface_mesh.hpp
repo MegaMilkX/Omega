@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 #include "gpu/gpu_buffer.hpp"
 #include "mesh3d/mesh3d.hpp"
 

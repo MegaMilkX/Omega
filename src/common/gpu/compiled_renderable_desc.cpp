@@ -6,7 +6,7 @@
 #include "gpu/gpu_material.hpp"
 #include "resource_manager/resource_manager.hpp"
 #include "gpu/vao/vao_desc.hpp"
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 
 
 void gpuBindMeshBuffers(const gpuMeshView* view, const gpuMeshBindOps& ops) {

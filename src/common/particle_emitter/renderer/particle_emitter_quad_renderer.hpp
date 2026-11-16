@@ -5,7 +5,7 @@
 #include "resource/resource.hpp"
 #include "gpu/texture/texture2d.hpp"
 #include "gpu/gpu_shader_program.hpp"
-#include "gpu/mesh_base.hpp"
+#include "gpu/mesh_interface.hpp"
 #include "gpu/mesh/mesh_base.hpp"
 #include "gpu/mesh/cube_mesh.hpp"
 #include "gpu/gpu_material.hpp"
