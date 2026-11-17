@@ -220,8 +220,6 @@ void gpuRenderable::compile() {
         return;
     }
 
-    mesh_slice = mesh->getSlice(slice_name);
-
     gpuCompileRenderablePasses(compiled_desc.get(), this, material, mesh, instancing_desc);
 
     //

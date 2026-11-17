@@ -1,6 +1,8 @@
 #pragma once
 
-#include "gpu/mesh_interface.hpp"
+#include "surface_mesh.auto.hpp"
+#include "gpu/mesh/mesh_interface.hpp"
+#include "gpu/mesh/mesh_base.hpp"
 #include "gpu/gpu_buffer.hpp"
 #include "mesh3d/mesh3d.hpp"
 
@@ -31,7 +33,8 @@ struct gpuSurfaceMeshInit {
     uint32_t index_count = 0;
 };
 
-class gpuSurfaceMesh : public gpuMeshInterface {
+[[cppi_class]];
+class gpuSurfaceMesh : public Mesh {
     mutable gpuMeshView view;
     GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer geom_buffer;
@@ -60,6 +63,8 @@ class gpuSurfaceMesh : public gpuMeshInterface {
         view.streams[STRM_SURF] = { surf_buffer.getId(), 0 };
     }
 public:
+    TYPE_ENABLE();
+
     constexpr static int STRM_GEOM = 0;
     constexpr static int STRM_SURF = 1;
 

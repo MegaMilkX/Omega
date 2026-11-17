@@ -75,19 +75,19 @@ void gpuPass::drawCommands(gpuRenderTarget* target, gpuRenderBucket* bucket, pip
 
         const GLenum index_type = GPU_IndexTypeToGL(view->index_type);
         const int index_sz = GPU_IndexTypeSize(view->index_type);
-        const gpuMeshSlice slice = cmd.renderable->mesh_slice;
-        const uint32_t count = std::min(slice.count, view->count);
-        const uint32_t offset = indexed ? (slice.offset * index_sz) : (slice.offset);
+        const uint32_t count = view->count;
+        const uint32_t offset = indexed ? (view->first * index_sz) : (view->first);
+        const uint32_t base_vertex = view->base_vertex;
         const GLenum mode = GPU_TopologyToGL(rdr_pass->topology);
         if (instanced) {
             if (indexed) {
-                glDrawElementsInstancedBaseVertex(mode, count, index_type, (void*)(offset), cmd.instance_count, slice.base_vertex);
+                glDrawElementsInstancedBaseVertex(mode, count, index_type, (void*)(offset), cmd.instance_count, base_vertex);
             } else {
                 glDrawArraysInstanced(mode, offset, count, cmd.instance_count);
             }
         } else {
             if(indexed) {
-                glDrawElementsBaseVertex(mode, count, index_type, (GLvoid*)(offset), slice.base_vertex);
+                glDrawElementsBaseVertex(mode, count, index_type, (GLvoid*)(offset), base_vertex);
             } else {
                 glDrawArrays(mode, offset, count);
             }

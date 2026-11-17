@@ -11,7 +11,6 @@
 #include "audio/audio.hpp"
 #include "platform/platform.hpp"
 
-#include "skeletal_model/skeletal_model.hpp"
 #include "m3d/skeletal_instance.hpp"
 
 #include "world/node/node_character_capsule.hpp"

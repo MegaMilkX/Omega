@@ -1,7 +1,7 @@
 #pragma once
 
 #include <vector>
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 #include "gpu/gpu_renderable.hpp"
 #include "gpu/default_instancing_desc.hpp"
 #include "gpu/param_block/transform_block.hpp"

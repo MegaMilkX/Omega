@@ -6,7 +6,7 @@
 
 #include "m3d/m3d_project.hpp"
 #include "m3d/skeletal_instance.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 
 
 class GuiImportM3dWindow : public GuiWindow {

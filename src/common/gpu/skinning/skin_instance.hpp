@@ -3,7 +3,7 @@
 #include <vector>
 #include "math/gfxm.hpp"
 #include "gpu/gpu_buffer.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 #include "gpu/gpu_mesh_desc.hpp"
 #include "gpu/skinning/skinning_compute.hpp"
 

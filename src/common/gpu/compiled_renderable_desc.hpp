@@ -6,7 +6,7 @@
 #include "gpu/gpu_shader_program.hpp"
 #include "gpu/common/shader_sampler_set.hpp"
 #include "gpu/vao/vao_desc.hpp"
-#include "gpu/mesh_view.hpp"
+#include "gpu/mesh/mesh_view.hpp"
 
 
 struct gpuCompiledRenderableDesc {

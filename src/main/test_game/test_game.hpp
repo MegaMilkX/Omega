@@ -6,7 +6,7 @@
 
 #include "gpu/gpu_pipeline.hpp"
 #include "gpu/gpu_mesh.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 #include "gpu/gpu_material.hpp"
 #include "gpu/gpu_renderable.hpp"
 
@@ -60,14 +60,6 @@ class TestGameInstance : public IGameInstance {
     std::unique_ptr<IWorld> world;
     std::unique_ptr<IPlayer> primary_player;
 
-    /*
-    FpsPlayerAgent* fps_agent = nullptr;
-    FpsSpectator* fps_spectator = nullptr;
-    TpsPlayerAgent* tps_agent = nullptr;
-    TpsSpectator* tps_spectator = nullptr;*/
-
-    HSHARED<SkeletalModelInstance> garuda_instance;
-
     InputContext input_ctx = InputContext("TestGame");
     InputAction* inputC;
     InputAction* inputV;
@@ -78,11 +70,6 @@ class TestGameInstance : public IGameInstance {
     InputRange* inputScroll;
     InputAction* inputFButtons[12];
     InputAction* inputNumButtons[9];
-
-    //cameraState camState;
-    //std::unique_ptr<Camera3d> cam;
-    //std::unique_ptr<Camera3dThirdPerson> cam;
-    //std::unique_ptr<playerControllerFps> playerFps;
     
     gpuSurfaceMesh surf_mesh;
     gpuSurfaceMesh mesh_sphere;
@@ -108,8 +95,6 @@ class TestGameInstance : public IGameInstance {
     std::unique_ptr<gpuGeoRenderable> renderable_plane;
     std::unique_ptr<gpuGeoRenderable> renderable_sphere;
 
-    //HL2Scene hl2bspmodel;
-
     // Decals
     scnDecal* test_dcl = 0;
 
@@ -134,12 +119,6 @@ class TestGameInstance : public IGameInstance {
     Actor                       ball_actor;
 
     Actor                       ambient_snd_actor;
-
-    std::unique_ptr<DoorActor> door_actor;
-    actorAnimTest anim_test;
-    actorUltimaWeapon ultima_weapon;
-    actorJukebox jukebox;
-    actorVfxTest vfx_test;
 
     // Dynamic bones
     float rope_terminal_velocity = 20.f;

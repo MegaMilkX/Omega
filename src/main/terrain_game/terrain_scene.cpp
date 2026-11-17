@@ -33,18 +33,6 @@ void TerrainScene::onSpawnScene(IWorld& world) {
         sys->registerProvider(this);
         sys->registerQueryHandler<GeometryQuery>([this](const GeometryQuery& q){ query(q); });
     }
-    
-    // TESTING MODEL
-    auto old_scene_sys = world.getSystem<scnRenderScene>();
-    auto scene_sys = world.getSystem<SceneSystem>();
-    model_instance->spawnModel(scene_sys, old_scene_sys);
-    HTransform ht;
-    ht.acquire();
-    ht->setTranslation(480, 0, 480);
-    ht->setRotation(gfxm::quat(0, 0, 0, 1));
-    ht->setScale(gfxm::vec3(1.3, 1.3, 1.3));
-    model_instance->setExternalRootTransform(ht);
-    // TESTING MODEL
 }
 void TerrainScene::onDespawnScene(IWorld& world) {
     if (auto sys = world.getSystem<PlayerStartSystem>()) {
@@ -60,12 +48,6 @@ void TerrainScene::onDespawnScene(IWorld& world) {
         sys->clearQueryHandlers();
         sys->unregisterProvider(this);
     }
-
-    // TESTING MODEL
-    auto old_scene_sys = world.getSystem<scnRenderScene>();
-    auto scene_sys = world.getSystem<SceneSystem>();
-    model_instance->despawnModel(scene_sys, old_scene_sys);
-    // TESTING MODEL
 }
 
 
@@ -573,11 +555,6 @@ void makeSlopemap(ktImage& img_in, ktImage& img_out, float HEIGHT) {
 }
 
 bool TerrainScene::load(const std::string& path) {
-    // TESTING MODEL
-    model = loadResource<SkeletalModel>("models/house/house");
-    model_instance = model->createInstance();
-    // TESTING MODEL
-
     terrain_material = loadResource<gpuMaterial>("materials/terrain");
 
     if (!loadImage(&img_heightmap, "textures/terrain/iceland_heightmap.png")) {

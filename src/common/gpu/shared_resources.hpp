@@ -2,8 +2,8 @@
 
 #include "gpu/gpu_mesh.hpp"
 #include "gpu/mesh/quad_mesh.hpp"
-#include "gpu/decal_mesh.hpp"
-#include "gpu/sprite_mesh.hpp"
+#include "gpu/mesh/decal_mesh.hpp"
+#include "gpu/mesh/sprite_mesh.hpp"
 #include "gpu/shader_set.hpp"
 #include "gpu/gpu_shader_program.hpp"
 #include "gpu/param_block/transform_block.hpp"

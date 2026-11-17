@@ -6,8 +6,8 @@
 #include "skeleton/skeleton_editable.hpp"
 #include "gpu/gpu_material.hpp"
 #include "gpu/gpu_mesh.hpp"
-#include "gpu/surface_mesh.hpp"
-#include "gpu/skin_source.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
+#include "gpu/mesh/skin_source.hpp"
 #include "animation/animation.hpp"
 
 #include "resource_manager/byte_writer/byte_writer.hpp"

@@ -3,7 +3,8 @@
 #include <memory>
 #include <vector>
 #include "gpu/gpu_buffer.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
+#include "gpu/mesh/slice.hpp"
 #include "gpu/gpu_mesh_desc.hpp"
 #include "gpu/gpu_material.hpp"
 #include "static_model/static_model.hpp"
@@ -11,7 +12,7 @@
 
 
 struct MDLMesh {
-    std::string slice_name;
+    gpuMeshSlice slice;
     ResourceRef<gpuMaterial> material;
 };
 

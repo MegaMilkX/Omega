@@ -1,10 +1,13 @@
 #pragma once
 
-#include "gpu/mesh_interface.hpp"
+#include "sprite_mesh.auto.hpp"
+#include "gpu/mesh/mesh_interface.hpp"
+#include "gpu/mesh/mesh_base.hpp"
 #include "gpu/gpu_buffer.hpp"
 
 
-class gpuSpriteMesh : public gpuMeshInterface {
+[[cppi_class]];
+class gpuSpriteMesh : public Mesh {
     mutable gpuMeshView view;
     GPU_Topology topology = GPU_Topology::Triangles;
     gpuBuffer vbuffer;
@@ -25,6 +28,8 @@ class gpuSpriteMesh : public gpuMeshInterface {
         };
     }
 public:
+    TYPE_ENABLE();
+
     struct Vertex {
         gfxm::vec3 pos;
         gfxm::vec2 uv;

@@ -2,7 +2,7 @@
 
 #include "scene/scene.hpp"
 #include "hl2_mdl.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 #include "gpu/gpu_renderable.hpp"
 #include "gpu/render_bucket.hpp"
 #include "world/world.hpp"

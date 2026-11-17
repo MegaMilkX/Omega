@@ -7,12 +7,8 @@
 #include "gpu/gpu.hpp"
 #include "gpu/param_block/transform_block.hpp"
 #include "m3d/m3d_model.hpp"
-#include "gpu/surface_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
 #include "gpu/default_instancing_desc.hpp"
-
-// TESTING
-#include "skeletal_model/skeletal_model.hpp"
-// TESTING
 
 
 class TerrainScene : public IScene, public IVisibilityProvider {
@@ -70,11 +66,6 @@ class TerrainScene : public IScene, public IVisibilityProvider {
     gpuMesh water_mesh;
     ResourceRef<gpuMaterial> water_material;
     std::unique_ptr<gpuGeometryRenderable> water_renderable;
-    
-    // TESTING
-    ResourceRef<SkeletalModel> model;
-    RHSHARED<SkeletalModelInstance> model_instance;
-    // TESTING
 
     std::set<SceneProxy*> proxies;
 

@@ -1030,7 +1030,7 @@ static void loadPropDynamic(valve_data& entity, HL2Scene* scene) {
 
         auto mo = new scnMeshObject();
         mo->setMaterial(mesh->material.get());
-        mo->setMesh(&mdl->surf_mesh, mesh->slice_name);
+        mo->setMesh(&mesh->slice);
         mo->setTransformNode(prop->transform_node.getHandle());
         prop->render_objects.push_back(std::unique_ptr<scnMeshObject>(mo));
     }
@@ -1253,7 +1253,7 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
                     auto mo = new scnMeshObject();
                     sprop->render_objects.push_back(std::unique_ptr<scnMeshObject>(mo));
                     mo->setMaterial(mesh->material.get());
-                    mo->setMesh(&model->surf_mesh, mesh->slice_name);
+                    mo->setMesh(&mesh->slice);
                     mo->setTransformNode(sprop->transform_node.getHandle());
                 }
 
@@ -1306,8 +1306,7 @@ bool hl2LoadBSP(const char* path, HL2Scene* scene) {
                     render_object.reset(new scnMeshObject);
                     auto renderable = render_object->getRenderable(0);
                     renderable->setMaterial(mesh->material.get());
-                    renderable->setMeshDesc(&mdl->surf_mesh);
-                    renderable->setSlice(mesh->slice_name);
+                    renderable->setMeshDesc(&mesh->slice);
 
                     HTransform node;
                     node.acquire();

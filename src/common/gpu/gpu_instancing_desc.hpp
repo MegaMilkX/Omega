@@ -6,7 +6,7 @@
 #include "gpu/vertex_format.hpp"
 #include "gpu/gpu_buffer.hpp"
 #include "gpu/intermediate_renderable_context.hpp"
-#include "gpu/mesh_view.hpp"
+#include "gpu/mesh/mesh_view.hpp"
 
 
 class gpuInstancingDesc {

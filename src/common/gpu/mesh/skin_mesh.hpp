@@ -1,8 +1,8 @@
 #pragma once
 
-#include "gpu/mesh_interface.hpp"
-#include "gpu/surface_mesh.hpp"
-#include "gpu/skin_source.hpp"
+#include "gpu/mesh/mesh_interface.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
+#include "gpu/mesh/skin_source.hpp"
 #include "gpu/skinning/skinning_compute.hpp"
 #include "skeleton/skeleton_instance.hpp"
 

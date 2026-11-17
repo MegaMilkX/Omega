@@ -1088,23 +1088,21 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
     }
 
     struct SLICE {
-        std::string name;
         uint32_t base_vertex;
         uint32_t offset;
         uint32_t count;
     };
-    std::vector<SLICE> slices;
+    std::map<const VTXMesh*, SLICE> slice_map;
     std::vector<uint32_t> indices;
     for (int imodel = 0; imodel < vtx.models.size(); ++imodel) {
         const auto& lod = vtx.models[imodel].lods[0];
         for (int imesh = 0; imesh < lod.meshes.size(); ++imesh) {
             const auto& vtxmesh = lod.meshes[imesh];
-            slices.push_back(SLICE{
-                .name = std::to_string(imodel) + "/" + std::to_string(imesh),
+            slice_map[&vtxmesh] = SLICE {
                 .base_vertex = vtxmesh.base_vertex,
                 .offset = uint32_t(indices.size()),
                 .count = uint32_t(vtxmesh.indices.size())
-            });
+            };
             indices.insert(indices.end(), vtxmesh.indices.begin(), vtxmesh.indices.end());
         }
     }
@@ -1124,10 +1122,6 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
         .index_count = index_count
     };
     out_model->surf_mesh.setData(init);
-    for (int islice = 0; islice < slices.size(); ++islice) {
-        auto& s = slices[islice];
-        out_model->surf_mesh.addSlice(s.name, s.offset, s.count, s.base_vertex);
-    }
 
     for (int imodel = 0; imodel < vtx.models.size(); ++imodel) {
         const auto& lod = vtx.models[imodel].lods[0];
@@ -1135,7 +1129,9 @@ bool hl2LoadModel(const char* path, MDLModel* out_model) {
             const auto& vtxmesh = lod.meshes[imesh];
 
             MDLMesh* mesh = new MDLMesh;
-            mesh->slice_name = std::to_string(imodel) + "/" + std::to_string(imesh);
+            auto it = slice_map.find(&vtxmesh);
+            auto slice = it->second;
+            mesh->slice.init(&out_model->surf_mesh, slice.offset, slice.count, slice.base_vertex);
             mesh->material = out_model->materials[vtxmesh.materialIdx];
 
             out_model->meshes.push_back(std::unique_ptr<MDLMesh>(mesh));

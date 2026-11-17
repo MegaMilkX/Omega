@@ -5,7 +5,7 @@
 #include "world/world.hpp"
 #include "world/common_systems/scene_system.hpp"
 
-#include "gpu/text_mesh.hpp"
+#include "gpu/mesh/text_mesh.hpp"
 
 #include "resource/resource.hpp"
 

@@ -18,8 +18,8 @@
 #include "resource_manager/resource_manager.hpp"
 
 #include "collision/shape/triangle_mesh.hpp"
-#include "gpu/surface_mesh.hpp"
-#include "gpu/sprite_mesh.hpp"
+#include "gpu/mesh/surface_mesh.hpp"
+#include "gpu/mesh/sprite_mesh.hpp"
 
 
 class GuiCsgWindow : public GuiWindow {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "m3d/m3d_model.hpp"
-#include "gpu/skin_mesh.hpp"
+#include "gpu/mesh/skin_mesh.hpp"
 #include "gpu/gpu.hpp"
 
 

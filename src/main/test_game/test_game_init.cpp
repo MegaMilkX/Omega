@@ -13,7 +13,6 @@
 #include "skeleton/skeleton_editable.hpp"
 #include "skeleton/skeleton_instance.hpp"
 
-#include "skeletal_model/skeletal_model.hpp"
 #include "world/node/skeletal_model.hpp"
 #include "static_model/static_model.hpp"
 #include "import/assimp_load_skeletal_model.hpp"
@@ -820,24 +819,17 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
 
         LOG_DBG("Loading the csg scene model");
 
-        static HSHARED<SkeletalModelInstance> mdl_collision =
-            resGet<SkeletalModel>("csg/scene5.csg.skeletal_model")->createInstance();
-
+        // TODO: REPLACE WITH M3D OR A CSG SCENE
         /*
         static HSHARED<SkeletalModelInstance> mdl_collision =
-            resGet<SkeletalModel>("models/collision_test/collision_test.skeletal_model")->createInstance();
-        */
+            resGet<SkeletalModel>("csg/scene5.csg.skeletal_model")->createInstance();
         LOG_DBG("Spawning the csg scene");
         mdl_collision->spawnModel(getWorld()->getSystem<SceneSystem>(), getWorld()->getSystem<scnRenderScene>());
         LOG_DBG("Done");
+        */
 
         {
             static CollisionTriangleMesh col_trimesh;
-            /*
-            assimpImporter importer;
-            importer.loadFile("models/collision_test.fbx");
-            importer.loadCollisionTriangleMesh(&col_trimesh);
-            */
 
             std::vector<uint8_t> bytes;
             fsSlurpFile("csg/scene5.csg.collision_mesh", bytes);
@@ -922,15 +914,6 @@ void TestGameInstance::onInit(IEngineRuntime* rt) {
 
     // Typefaces and stuff
     font = fontGet("fonts/OpenSans-Regular.ttf", 24);
-
-    // Skinned model
-    door_actor.reset(new DoorActor());
-    getWorld()->spawn(door_actor.get());
-    getWorld()->spawn(&anim_test);
-    getWorld()->spawn(&ultima_weapon);
-    getWorld()->spawn(&jukebox);
-    getWorld()->spawn(&vfx_test);
-    //vfx_test->setTranslation(gfxm::vec3(3, 0, -5));
     
     // Collision
     {
