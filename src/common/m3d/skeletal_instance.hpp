@@ -85,9 +85,11 @@ public:
             auto& m3d_mesh = model->meshes[i];
 
             if (m3d_mesh.skin) {
-                auto shared = gpuGetDevice()->getSharedResources();
                 auto pskin = new gpuSkinMesh;
-                if (!pskin->build(m3d_mesh.mesh.get(), m3d_mesh.skin.get(), skl_inst.get())) {
+                if (!pskin->build(
+                    m3d_mesh.mesh.get(), /* TODO */ 0, m3d_mesh.mesh->vertexCount(),
+                    m3d_mesh.skin.get(), skl_inst.get()
+                )) {
                     delete pskin;
                     assert(false);
                     LOG_ERR("Failed to build skinned mesh");

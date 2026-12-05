@@ -5,11 +5,13 @@
 
 
 static int s_init_count = 0;
-static GLuint s_prog_skinning = 0;
+static GLuint s_prog_skin = 0;
 static std::vector<gpuSkinTask*> skin_tasks;
 static int scheduled_task_count = 0;
 static int skin_task_run_count = 0;
 static int loc_vertex_count = 0;
+static int loc_vertex_first = 0;
+static int loc_bone_data_first = 0;
 
 void gpuInitSkinning() {
     ++s_init_count;
@@ -40,31 +42,35 @@ void gpuInitSkinning() {
         layout(std430, binding = 3) readonly  buffer Pose        { mat4 Poses[]; };
         layout(std430, binding = 4) writeonly buffer GeomOut     { GeomVertex v_out[]; };
 
+        uniform uint vertex_first;
         uniform uint vertex_count;
+        uniform uint bone_data_first;
 
         vec3 load(VEC3 v)  { return vec3(v.x, v.y, v.z); }
         VEC3 store(vec3 v) { return VEC3(v.x, v.y, v.z); }
 
         void main() {
             uint gid = gl_GlobalInvocationID.x;
-            if (gid >= vertex_count) {
+            if(gid >= vertex_count) {
                 return;
             }
+            uint vid = vertex_first + gid;
+            uint bid = bone_data_first + gid;
 
-            ivec4 bi = BoneIndex4[gid];
-            vec4  w  = BoneWeight4[gid];
+            ivec4 bi = BoneIndex4[bid];
+            vec4  w  = BoneWeight4[bid];
 
             // Blend the matrices once, then transform each vector once
             mat4 M = Poses[bi.x] * w.x + Poses[bi.y] * w.y + Poses[bi.z] * w.z + Poses[bi.w] * w.w;
 
-            GeomVertex v = v_in[gid];
+            GeomVertex v = v_in[vid];
 
             GeomVertex o;
             o.pos       = store((M * vec4(load(v.pos),       1.0)).xyz);
             o.normal    = store((M * vec4(load(v.normal),    0.0)).xyz);
             o.tangent   = store((M * vec4(load(v.tangent),   0.0)).xyz);
             o.bitangent = store((M * vec4(load(v.bitangent), 0.0)).xyz);
-            v_out[gid] = o;
+            v_out[vid] = o;
         }
     )";
 
@@ -80,20 +86,22 @@ void gpuInitSkinning() {
         LOG_ERR("GLSL skin compute compile: " << &errMsg[0]);
     }
 
-    s_prog_skinning = glCreateProgram();
-    glAttachShader(s_prog_skinning, cs);
-    glLinkProgram(s_prog_skinning);
-    glGetProgramiv(s_prog_skinning, GL_LINK_STATUS, &res);
-    glGetProgramiv(s_prog_skinning, GL_INFO_LOG_LENGTH, &infoLogLen);
+    s_prog_skin = glCreateProgram();
+    glAttachShader(s_prog_skin, cs);
+    glLinkProgram(s_prog_skin);
+    glGetProgramiv(s_prog_skin, GL_LINK_STATUS, &res);
+    glGetProgramiv(s_prog_skin, GL_INFO_LOG_LENGTH, &infoLogLen);
     if (infoLogLen > 1) {
         std::vector<char> errMsg(infoLogLen + 1);
-        glGetProgramInfoLog(s_prog_skinning, infoLogLen, NULL, &errMsg[0]);
+        glGetProgramInfoLog(s_prog_skin, infoLogLen, NULL, &errMsg[0]);
         LOG_ERR("GLSL skin compute link: " << &errMsg[0]);
     }
 
     glDeleteShader(cs);
 
-    loc_vertex_count = glGetUniformLocation(s_prog_skinning, "vertex_count");
+    loc_vertex_count = glGetUniformLocation(s_prog_skin, "vertex_count");
+    loc_vertex_first = glGetUniformLocation(s_prog_skin, "vertex_first");
+    loc_bone_data_first = glGetUniformLocation(s_prog_skin, "bone_data_first");
 
     scheduled_task_count = 0;
 }
@@ -108,7 +116,7 @@ void gpuCleanupSkinning() {
         return;
     }
 
-    glDeleteProgram(s_prog_skinning);
+    glDeleteProgram(s_prog_skin);
 }
 
 gpuSkinTask* gpuCreateSkinTask() {
@@ -163,7 +171,9 @@ static void updateSkinVertexDataComputeSingle(
     gpuBuffer* bufBoneIndices, gpuBuffer* bufBoneWeights,
     gpuBuffer* bufDst,
     gpuBuffer* bufPose,
-    int vertex_count
+    int vertex_count,
+    int vertex_first = 0,
+    int bone_data_first = 0
 ) {
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, bufPose->getId());
     glBufferData(GL_SHADER_STORAGE_BUFFER, bufPose->getSize(), nullptr, GL_DYNAMIC_DRAW);  // orphan: don't wait on last frame's reads
@@ -179,6 +189,8 @@ static void updateSkinVertexDataComputeSingle(
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, bufDst->getId());
 
     glUniform1ui(loc_vertex_count, vertex_count);
+    glUniform1ui(loc_vertex_first, vertex_first);
+    glUniform1ui(loc_bone_data_first, bone_data_first);
 
     glDispatchCompute((vertex_count + 127) / 128, 1, 1);
 }
@@ -187,7 +199,7 @@ void gpuRunSkinTasks() {
     skin_task_run_count = scheduled_task_count;
     if(scheduled_task_count > 0) {
         glBindVertexArray(0);
-        glUseProgram(s_prog_skinning);
+        glUseProgram(s_prog_skin);
 
         for (int i = 0; i < scheduled_task_count; ++i) {
             auto t = *skin_tasks[i];
@@ -200,7 +212,7 @@ void gpuRunSkinTasks() {
                 t.bufBoneIndices, t.bufBoneWeights,
                 t.bufDst,
                 t.bufPose,
-                t.vertex_count
+                t.vertex_count, t.vertex_first, t.bone_data_first
             );
         }
         scheduled_task_count = 0;

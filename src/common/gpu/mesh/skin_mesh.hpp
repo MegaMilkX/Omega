@@ -32,7 +32,10 @@ public:
     virtual GPU_MESH_DESC_TYPE  getType() const override { return GPU_MESH_DESC_TYPE::GENERIC; }
     virtual GPU_Topology        getTopology() const override { return mesh->getTopology(); }
 
-    bool build(const gpuSurfaceMesh* msh, const gpuSkinSource* src, const SkeletonInstance* skl_inst);
+    bool build(
+        const gpuSurfaceMesh* msh, int vertex_first, int vertex_count,
+        const gpuSkinSource* src, const SkeletonInstance* skl_inst
+    );
     void updatePose();
 
     // TODO: should be removed?

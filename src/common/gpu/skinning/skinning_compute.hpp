@@ -7,6 +7,8 @@
 struct gpuSkinTask {
     int index = -1;
     int vertex_count = 0;
+    int vertex_first = 0;
+    int bone_data_first = 0;
     const gfxm::mat4* pose_transforms = nullptr;
     int pose_count = 0;
     gpuBuffer* bufSrc = nullptr;

@@ -7,7 +7,10 @@ gpuSkinMesh::~gpuSkinMesh() {
     }
 }
 
-bool gpuSkinMesh::build(const gpuSurfaceMesh* msh, const gpuSkinSource* src, const SkeletonInstance* skl) {
+bool gpuSkinMesh::build(
+    const gpuSurfaceMesh* msh, int vertex_first, int vertex_count,
+    const gpuSkinSource* src, const SkeletonInstance* skl
+) {
     mesh = msh;
     source = src;
     skl_inst = skl;
@@ -29,6 +32,8 @@ bool gpuSkinMesh::build(const gpuSurfaceMesh* msh, const gpuSkinSource* src, con
     gpuSkinTask* st = skin_task;
 
     st->vertex_count = mesh->vertexCount();
+    st->vertex_first = 0;
+    st->bone_data_first = 0;
 
     st->pose_transforms = &pose_transforms[0];
     st->pose_count = pose_transforms.size();
