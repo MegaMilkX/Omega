@@ -26,4 +26,3 @@ void         gpuScheduleSkinTask(gpuSkinTask*);
 void         gpuRunSkinTasks();
 int          gpuGetSkinTaskExecCount();
 
-void gpuUpdateSkinVertexDataCompute(gpuSkinTask* skin_instances, int count);

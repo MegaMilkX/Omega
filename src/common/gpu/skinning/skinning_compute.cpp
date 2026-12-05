@@ -219,31 +219,3 @@ int gpuGetSkinTaskExecCount() {
     return skin_task_run_count;
 }
 
-void gpuUpdateSkinVertexDataCompute(gpuSkinTask* skin_instances, int count) {
-    glBindVertexArray(0);
-
-    glUseProgram(s_prog_skinning);
-    for (int i = 0; i < count; ++i) {
-        auto& data = skin_instances[i];
-        if (!data.is_valid) {
-            continue;
-        }
-        updateSkinVertexDataComputeSingle(
-            data.pose_transforms, data.pose_count,
-            data.bufSrc,
-            data.bufBoneIndices, data.bufBoneWeights,
-            data.bufDst,
-            data.bufPose,
-            data.vertex_count
-        );
-    }
-
-    // Cleanup
-    glUseProgram(0);
-
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, 0);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, 0);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, 0);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, 0);
-    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, 0);
-}
