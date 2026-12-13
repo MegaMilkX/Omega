@@ -23,6 +23,7 @@ struct type {
     type(type_id_t id)
         : id(id) {}
 
+    type_id_t   get_id() const;
     size_t      get_size() const;
     const char* get_name() const;
     const type_desc* get_desc() const;

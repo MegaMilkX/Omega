@@ -154,9 +154,9 @@ constexpr bool smart_is_copy_constructible_v = smart_is_copy_constructible<T>::v
 
 template<typename T>
 type type_get();
-
 type type_get(const char* name);
-
+template<typename T>
+type_id_t get_id();
 
 }
 
@@ -262,6 +262,11 @@ inline type type_get(const char* name) {
         return type(0);
     }
     return it->second;
+}
+
+template<typename T>
+inline type_id_t get_id() {
+    return type_get<T>().get_id();
 }
 
 template<typename EXPECTED_BASE_T>

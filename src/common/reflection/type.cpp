@@ -9,7 +9,11 @@
 namespace rtti {
 
 
-size_t      type::get_size() const {
+type_id_t type::get_id() const {
+    auto desc = get_type_desc(*this);
+    return desc->id;
+}
+size_t type::get_size() const {
     auto desc = get_type_desc(*this);
     return desc->size;
 }
