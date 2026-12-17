@@ -21,6 +21,7 @@ public:
     virtual const gpuMeshView*  getView() const = 0;
     virtual GPU_MESH_DESC_TYPE  getType() const = 0;
     virtual GPU_Topology        getTopology() const = 0;
+    virtual void                collectPermutations(gpuPermutations& p) const {}
     virtual void                applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) const {}
     virtual PassResolution      resolvePass() const {
         return { "Default", GPU_BLEND_MODE::OVERWRITE, GPU_DEPTH_WRITE | GPU_DEPTH_TEST | GPU_BACKFACE_CULLING, true };

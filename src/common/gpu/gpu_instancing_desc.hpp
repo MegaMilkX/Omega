@@ -120,6 +120,7 @@ public:
         return attribs[id];
     }
 
+    virtual void collectPermutations(gpuPermutations& p) const {}
     virtual void apply(GPU_INTERMEDIATE_PASS_DESC& ctx) const {}
 };
 

@@ -158,7 +158,6 @@ void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshIn
     if(pipe_pass_id >= 0) {
         GPU_INTERMEDIATE_PASS_DESC* pass = ctx.getOrCreatePass(pipe_pass_id);
         if (mat) {
-            pass->material_shader_key = mat->getShaderKey();
             if (mat->hasVertexShaders()) {
                 pass->material_vertex_shaders = mat->getVertexShaders();
             }
@@ -173,7 +172,6 @@ void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshIn
     if (cast_shadows) {
         GPU_INTERMEDIATE_PASS_DESC* pass = ctx.getOrCreatePass(gpuGetPipeline()->getPassId("Shadowmap"));
         if(mat) {
-            pass->material_shader_key = mat->getShaderKey();
             if (mat->hasVertexShaders()) {
                 pass->material_vertex_shaders = mat->getVertexShaders();
             }
@@ -190,7 +188,6 @@ void resolveRenderable(GPU_INTERMEDIATE_RENDERABLE_CONTEXT& ctx, const gpuMeshIn
         wire_pass->blend_mode = GPU_BLEND_MODE::BLEND;
         wire_pass->draw_flags = GPU_DEPTH_WRITE | GPU_DEPTH_TEST;
         if(mat) {
-            wire_pass->material_shader_key = mat->getShaderKey();
             if (mat->hasVertexShaders()) {
                 wire_pass->material_vertex_shaders = mat->getVertexShaders();
             }
@@ -269,27 +266,37 @@ bool gpuCompileRenderablePasses(
         rpd.draw_flags = int_pass->draw_flags;
         rpd.state_identity = uint32_t(rpd.draw_flags) | (uint32_t(rpd.blend_mode) << 16);
 
-        PassShaderKey key;
-        key.use_material_vertex = int_pass->material_vertex_shaders != 0;
-        key.use_material_fragment = int_pass->material_fragment_shaders != 0;
-        key.use_attrib_vertex = int_pass->attrib_vertex_shaders != 0;
-        key.use_attrib_geometry = int_pass->attrib_geometry_shaders != 0;
-        key.use_attrib_fragment = int_pass->attrib_fragment_shaders != 0;
+
+        gpuPermutations pass_perm;
+        pass_perm.set({
+            { "ENABLE_VERT_ATTRIB", int_pass->attrib_vertex_shaders != 0 },
+            { "ENABLE_VERT_EXTENSION", int_pass->material_vertex_shaders != 0 },
+            { "ENABLE_GEOM_ATTRIB", 0 }, // TODO: This one's probably not going to be useful
+            { "ENABLE_FRAG_ATTRIB", int_pass->attrib_fragment_shaders != 0 },
+            { "ENABLE_FRAG_EXTENSION", int_pass->material_fragment_shaders != 0 },
+            { "ENABLE_INSTANCING", 0 } // TODO: unused?
+        });
 
         for (int i = 0; i < int_pass->base_shaders.size(); ++i) {
-            gpuCompilePassShaderSet(*int_pass, int_pass->base_shaders[i], key);
+            gpuCompileShaderSet(*int_pass, int_pass->base_shaders[i], pass_perm);
         }
+        
+        gpuPermutations perm;
+        mesh->collectPermutations(perm);
+        if(inst_desc) inst_desc->collectPermutations(perm);
+        if(material) material->collectPermutations(perm);
+        perm.set({
+            { "TRANSFORM_MODE", int(renderable->dbg_billboard ? GPU_TransformMode::Billboard : GPU_TransformMode::World) }
+        });
 
-        gpuCompileGenericShaderSet(*int_pass, int_pass->attrib_vertex_shaders, nullptr);
-        gpuCompileGenericShaderSet(*int_pass, int_pass->attrib_geometry_shaders, nullptr);
-        gpuCompileGenericShaderSet(*int_pass, int_pass->attrib_fragment_shaders, nullptr);
+        gpuCompileShaderSet(*int_pass, int_pass->attrib_vertex_shaders, perm);
+        gpuCompileShaderSet(*int_pass, int_pass->attrib_geometry_shaders, perm);
+        gpuCompileShaderSet(*int_pass, int_pass->attrib_fragment_shaders, perm);
 
-        TransformShaderKey transform_key;
-        transform_key.mode = renderable->dbg_billboard ? GPU_TransformMode::Billboard : GPU_TransformMode::World;
-        gpuCompileTransformShaderSet(*int_pass, int_pass->to_world_vertex_shaders, transform_key);
+        gpuCompileShaderSet(*int_pass, int_pass->to_world_vertex_shaders, perm);
 
-        gpuCompileGenericShaderSet(*int_pass, int_pass->material_vertex_shaders, int_pass->material_shader_key);
-        gpuCompileGenericShaderSet(*int_pass, int_pass->material_fragment_shaders, int_pass->material_shader_key);
+        gpuCompileShaderSet(*int_pass, int_pass->material_vertex_shaders, perm);
+        gpuCompileShaderSet(*int_pass, int_pass->material_fragment_shaders, perm);
 
         rpd.prog = gpuGetProgram(int_pass->shaders.data(), int_pass->shaders.size());
         if (!rpd.prog) {

@@ -6,44 +6,11 @@
 #include "gpu/texture/texture2d.hpp"
 
 
-struct PBRMaterial_ShaderKey : public ShaderKey {
+[[cppi_class]];
+class PBRMaterial : public gpuMaterial {
     bool use_lightmap = false;
     bool use_parallax = false;
     GPU_AlphaMode alpha_mode = GPU_AlphaMode::Opaque;
-
-    uint64_t hash() const override {
-        uint64_t k = 0;
-        k |= uint64_t(use_lightmap) << 0;
-        k |= uint64_t(use_parallax) << 1;
-
-        static_assert(int(GPU_AlphaMode::COUNT) == 3);
-        k |= uint64_t(alpha_mode) << 2;
-        // next offset is 4, alpha mode reserves 3 bits even though it only needs 2 right now
-        return k;
-    }
-    std::string makePrefix() const override {
-        std::string out;
-        if(use_lightmap) out += "#define ENABLE_LIGHTMAP\n";
-        if(use_parallax) out += "#define ENABLE_PARALLAX\n";
-
-        static_assert(int(GPU_AlphaMode::COUNT) == 3);
-        out += std::format(
-            "#define ALPHA_MODE_OPAQUE {}\n"
-            "#define ALPHA_MODE_BLEND {}\n"
-            "#define ALPHA_MODE_DISCARD {}\n"
-            "#define ALPHA_MODE {}\n",
-            int(GPU_AlphaMode::Opaque),
-            int(GPU_AlphaMode::Blend),
-            int(GPU_AlphaMode::Discard),
-            int(alpha_mode)
-        );
-        return out;
-    }
-};
-
-[[cppi_class]];
-class PBRMaterial : public gpuMaterial {
-    PBRMaterial_ShaderKey shader_key;
 
     gpuUniformBufferDesc ubdesc;
     std::unique_ptr<gpuUniformBuffer> ubuf;
@@ -77,7 +44,6 @@ public:
 
     PBRMaterial()
     : ubdesc("ubMaterial") {
-        registerShaderKey(&shader_key);
         registerVertexSet(loadResource<gpuShaderSet>("core/shaders/modular/basic.vert"));
         registerFragmentSet(loadResource<gpuShaderSet>("core/shaders/modular/basic.frag"));
 
@@ -102,7 +68,7 @@ public:
         updateShaderFlags();
     }
 
-    void setAlphaMode(GPU_AlphaMode mode) { shader_key.alpha_mode = mode; touchVersion(); }
+    void setAlphaMode(GPU_AlphaMode mode) { alpha_mode = mode; touchVersion(); }
 
     void setRGBA(const gfxm::vec4& rgba) {
         ubuf->setVec4(ubuf->getDesc()->getUniform("albedo_color"), rgba);
@@ -120,11 +86,18 @@ public:
     void setEmissionMap(const ResourceRef<gpuTexture2d>& map) { emission_map = map; touchVersion(); }
     void setDisplacementMap(const ResourceRef<gpuTexture2d>& map) { displacement_map = map; touchVersion(); }
 
-    void setLightmapped(bool v) { shader_key.use_lightmap = v; touchVersion(); }
+    void setLightmapped(bool v) { use_lightmap = v; touchVersion(); }
 
     void setUVScrollMode(GPU_UVScrollMode mode) { uv_scroll_mode = mode; updateShaderFlags(); touchVersion(); }
     void setUVScrollVelocity(const gfxm::vec2& v) { uv_velocity = v; touchVersion(); }
 
+    void collectPermutations(gpuPermutations& p) const override {
+        p.set({
+            { "ENABLE_PARALLAX", use_parallax },
+            { "ENABLE_LIGHTMAP", use_lightmap },
+            { "ALPHA_MODE", int(alpha_mode) }
+        });
+    }
     bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const override;
     void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) override;
     void onTick(float dt) override;

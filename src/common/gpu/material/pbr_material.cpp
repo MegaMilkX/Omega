@@ -100,12 +100,12 @@ void PBRMaterial::makeSnapshot(rtti::PropSnapshot& snap) const {
     gfxm::vec3 emission = ubuf->getValue<gfxm::vec3>(ubuf->getDesc()->getUniform("emission_color"));
     snap.add("emission", rtti::varying::make(emission), "lol");
 
-    snap.add("use_lightmap", rtti::varying::make(shader_key.use_lightmap), "lol");
+    snap.add("use_lightmap", rtti::varying::make(use_lightmap), "lol");
 
-    snap.add("use_parallax", rtti::varying::make(shader_key.use_parallax), "lol");
+    snap.add("use_parallax", rtti::varying::make(use_parallax), "lol");
     snap.add("displacement_map", rtti::varying::make(displacement_map), "lol");
 
-    snap.add("alpha_mode", rtti::varying::make(shader_key.alpha_mode), "lol");
+    snap.add("alpha_mode", rtti::varying::make(alpha_mode), "lol");
     float discard_threshold = ubuf->getValue<float>(ubuf->getDesc()->getUniform("discard_threshold"));
     snap.add("discard_threshold", rtti::varying::make<float>(discard_threshold), "lol");
 
@@ -152,18 +152,18 @@ void PBRMaterial::applySnapshot(const rtti::PropSnapshot& snap) {
     }
 
     if (auto val = snap.get<bool>("use_lightmap")) {
-        shader_key.use_lightmap = *val;
+        use_lightmap = *val;
     }
 
     if (auto val = snap.get<bool>("use_parallax")) {
-        shader_key.use_parallax = *val;
+        use_parallax = *val;
     }
     if (auto map = snap.get<ResourceRef<gpuTexture2d>>("displacement_map")) {
         displacement_map = *map;
     }
 
     if (auto mode = snap.get<GPU_AlphaMode>("alpha_mode")) {
-        shader_key.alpha_mode = *mode;
+        alpha_mode = *mode;
     }
     if (auto val = snap.get<float>("discard_threshold")) {
         ubuf->setFloat(ubuf->getDesc()->getUniform("discard_threshold"), *val);
@@ -213,10 +213,10 @@ void PBRMaterial::toJson(nlohmann::json& json) const {
         ubuf->getValue<float>(ubuf->getDesc()->getUniform("metallic"))
     );
 
-    json["use_parallax"] = shader_key.use_parallax;
+    json["use_parallax"] = use_parallax;
     rtti::type_get<GPU_UVScrollMode>().serialize_json(json["uv_scroll"], &uv_scroll_mode);
 
-    rtti::type_get<GPU_AlphaMode>().serialize_json(json["alpha_mode"], &shader_key.alpha_mode);
+    rtti::type_get<GPU_AlphaMode>().serialize_json(json["alpha_mode"], &alpha_mode);
     rtti::type_write_json(
         json["discard_threshold"],
         ubuf->getValue<float>(ubuf->getDesc()->getUniform("discard_threshold"))
@@ -285,7 +285,7 @@ bool PBRMaterial::fromJson(const nlohmann::json& json) {
 
     ubuf->upload();
 
-    shader_key.use_parallax = json.value("use_parallax", false);
+    use_parallax = json.value("use_parallax", false);
     rtti::type_get<GPU_UVScrollMode>().deserialize_json(json.value("uv_scroll", nlohmann::json()), &uv_scroll_mode);
 
     type_read_json(json.value("albedo_map", nlohmann::json()), albedo_map);
@@ -296,7 +296,7 @@ bool PBRMaterial::fromJson(const nlohmann::json& json) {
     type_read_json(json.value("emission_map", nlohmann::json()), emission_map);
     type_read_json(json.value("displacement_map", nlohmann::json()), displacement_map);
 
-    rtti::type_get<GPU_AlphaMode>().deserialize_json(json.value("alpha_mode", nlohmann::json()), &shader_key.alpha_mode);
+    rtti::type_get<GPU_AlphaMode>().deserialize_json(json.value("alpha_mode", nlohmann::json()), &alpha_mode);
     float discard_threshold = .5f;
     rtti::type_read_json<float>(json.value("discard_threshold", nlohmann::json()), discard_threshold);
     ubuf->setFloatStaging(ubuf->getDesc()->getUniform("discard_threshold"), &discard_threshold);

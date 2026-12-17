@@ -23,7 +23,10 @@ public:
     }
 
     void setNormalMap(const ResourceRef<gpuTexture2d>& map);
-
+    
+    void collectPermutations(gpuPermutations& p) const override {
+        p.set({});
+    }
     bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const override;
     void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) override;
 

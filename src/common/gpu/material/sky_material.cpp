@@ -3,7 +3,6 @@
 
 
 SkyMaterial::SkyMaterial() {
-    registerShaderKey(nullptr);
     registerFragmentSet(loadResource<gpuShaderSet>("core/shaders/modular/sky.mat.frag"));
 
     pass_requirement = GPU_MaterialPassReq(GPU_ShadingStyle::ForwardTranslucent);
@@ -13,6 +12,9 @@ SkyMaterial::SkyMaterial() {
     sky_map = loadResource<gpuCubeTexture>("cubemaps/hdri/belfast_sunset_puresky_1k");
 }
 
+void SkyMaterial::collectPermutations(gpuPermutations& p) const {
+    p.set({});
+}
 bool SkyMaterial::resolvePass(GPU_RenderDomain domain, PassResolution& out) const {
     switch (domain) {
     case GPU_RenderDomain::Surface:

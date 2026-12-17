@@ -10,6 +10,7 @@
 #include "resource_manager/resource_manager.hpp"
 #include "gpu/types.hpp"
 #include "shader_key.hpp"
+#include "ppp/ppp.hpp"
 
 
 struct gpuCompiledShader {
@@ -26,12 +27,7 @@ struct gpuCompiledShaderSet {
 
 struct GPU_INTERMEDIATE_PASS_DESC;
 class gpuShaderSet;
-const gpuCompiledShaderSet* gpuCompileGenericShaderSet(gpuShaderSet* shaders, const ShaderKey* key);
-const gpuCompiledShaderSet*  gpuCompilePassShaderSet(gpuShaderSet* shaders, const PassShaderKey& key);
-const gpuCompiledShaderSet*  gpuCompileTransformShaderSet(gpuShaderSet* shaders, const TransformShaderKey& key);
-void gpuCompileGenericShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const ShaderKey* key);
-void gpuCompilePassShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const PassShaderKey& key);
-void gpuCompileTransformShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const TransformShaderKey& key);
+void gpuCompileShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const gpuPermutations& perm);
 
 class gpuShaderSet
 : public Resource
@@ -47,15 +43,18 @@ class gpuShaderSet
     };
     std::vector<SEGMENT> segments;
 
+    int permute_bitlen = 0;
+    std::map<std::string, ppp::permute_slot> permute_slots;
+
     std::unordered_map<uint64_t, std::unique_ptr<gpuCompiledShaderSet>> compiled_sets;
 
-    bool _loadSplitSegments(const char* source, size_t len);
+    bool _loadSplitSegments(const char* name, const char* source, size_t len);
 public:
     gpuShaderSet() = default;
     gpuShaderSet(const gpuShaderSet& other) = delete;
     gpuShaderSet& operator=(const gpuShaderSet&) = delete;
 
-    const gpuCompiledShaderSet* getCompiled(const ShaderKey* key);
+    const gpuCompiledShaderSet* getCompiled(const gpuPermutations& p);
     const std::string& dbgGetName() const { return dbg_name; }
 
     DEFINE_EXTENSIONS(e_glsl);

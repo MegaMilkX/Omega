@@ -12,12 +12,11 @@ bool makeFullscreenEffect(Effect& out, const char* path) {
         return false;
     }
 
-    PassShaderKey key;
-
     std::vector<const gpuCompiledShader*> compiled;
     auto set = shaders.get();
 
-    auto compiled_set = gpuCompilePassShaderSet(set, key);
+    gpuPermutations perm;
+    auto compiled_set = set->getCompiled(perm);
     if (!compiled_set) {
         LOG_ERR("Failed to compile shader set '" << path << "'");
         assert(false);

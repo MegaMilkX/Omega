@@ -15,13 +15,12 @@ void gpuPipeline::makeDefaultPassProgram(gpuPass* pass) {
         return;
     }
 
-    PassShaderKey key;
-
     std::vector<const gpuCompiledShader*> compiled;
     for (int j = 0; j < pass->base_shader_sets.size(); ++j) {
         auto set = pass->base_shader_sets[j].get();
 
-        auto compiled_set = gpuCompilePassShaderSet(set, key);
+        gpuPermutations perm;
+        auto compiled_set = set->getCompiled(perm);
         if (!compiled_set) {
             LOG_ERR("Failed to compile shader set " << j << " for pass " << pass->getId());
             assert(false);
@@ -33,9 +32,10 @@ void gpuPipeline::makeDefaultPassProgram(gpuPass* pass) {
     }
 
     {
-        TransformShaderKey key;
         gpuShaderSet* to_world_shaders = gpuGetDevice()->getSharedResources()->getToWorldShader();
-        auto compiled_set = gpuCompileTransformShaderSet(to_world_shaders, key);
+
+        gpuPermutations perm;
+        auto compiled_set = to_world_shaders->getCompiled(perm);
         if (!compiled_set) {
             LOG_ERR("Failed to compile default to_world shader set");
             assert(false);
@@ -127,7 +127,7 @@ bool gpuPipeline::validateProgram(gpuShaderProgram* prog) {
         auto result = prog->validateUniformBlock(desc);
         if (result != UNIFORM_BLOCK_OK && result != UNIFORM_BLOCK_ABSENT) {
             LOG_ERR("Uniform block validation error: " << result);
-            assert(false);
+            //assert(false);
             ret = false;
             continue;
         }

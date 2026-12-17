@@ -17,7 +17,10 @@ public:
         registerVertexSet(loadResource<gpuShaderSet>("core/shaders/modular/basic.vert"));
         registerFragmentSet(loadResource<gpuShaderSet>("core/shaders/modular/terrain.frag"));
     }
-
+    
+    void collectPermutations(gpuPermutations& p) const override {
+        p.set({});
+    }
     bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const override;
     void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) override;
 

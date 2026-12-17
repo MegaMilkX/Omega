@@ -14,8 +14,6 @@ void VFXMaterial::updateShaderFlags() {
 
 VFXMaterial::VFXMaterial()
 : ubdesc("ubMaterial") {
-    registerShaderKey(&key);
-
     registerVertexSet(loadResource<gpuShaderSet>("core/shaders/modular/vfx.mat.vert"));
     registerFragmentSet(loadResource<gpuShaderSet>("core/shaders/modular/vfx.mat.frag"));
 
@@ -141,9 +139,9 @@ void VFXMaterial::makeSnapshot(rtti::PropSnapshot& snap) const {
     snap.add("albedo_map", rtti::varying::make(albedo_map), "VFXMaterial");
     snap.add("texture2", rtti::varying::make(texture2), "VFXMaterial");
     snap.add("rgba", rtti::varying::make(rgba), "VFXMaterial");
-    snap.add("depth_test", rtti::varying::make(key.depth_test), "VFXMaterial");
+    snap.add("depth_test", rtti::varying::make(depth_test), "VFXMaterial");
     snap.add("depth_bias", rtti::varying::make(depth_bias), "VFXMaterial");
-    snap.add("soft_clipping", rtti::varying::make(key.soft_clipping), "VFXMaterial");
+    snap.add("soft_clipping", rtti::varying::make(soft_clipping), "VFXMaterial");
     snap.add("soft_clip_dist", rtti::varying::make(soft_clip_dist), "VFXMaterial");
 
     snap.add("uv_scroll", rtti::varying::make(uv_scroll_mode), "VFXMaterial");
@@ -175,14 +173,14 @@ void VFXMaterial::applySnapshot(const rtti::PropSnapshot& snap) {
         ubuf->setVec4(ubuf->getDesc()->getUniform("rgba"), rgba);
     }
     if (auto val = snap.get<bool>("depth_test")) {
-        key.depth_test = *val;
+        depth_test = *val;
     }
     if (auto val = snap.get<float>("depth_bias")) {
         depth_bias = *val;
         ubuf->setFloat(ubuf->getDesc()->getUniform("depth_bias"), depth_bias);
     }
     if (auto val = snap.get<bool>("soft_clipping")) {
-        key.soft_clipping = *val;
+        soft_clipping = *val;
     }
     if (auto val = snap.get<float>("soft_clip_dist")) {
         soft_clip_dist = *val;

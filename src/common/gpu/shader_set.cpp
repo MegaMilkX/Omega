@@ -6,43 +6,13 @@
 #include "platform/gl/glextutil.h"
 #include "util/timer.hpp"
 #include "gpu/intermediate_renderable_context.hpp"
+#include "gpu/ppp/ppp.hpp"
+#include "gpu/ppp/default_includer.hpp"
 
 
-const gpuCompiledShaderSet* gpuCompileGenericShaderSet(gpuShaderSet* shaders, const ShaderKey* key) {
-    return shaders->getCompiled(key);
-}
-const gpuCompiledShaderSet*  gpuCompilePassShaderSet(gpuShaderSet* shaders, const PassShaderKey& key) {
-    return shaders->getCompiled(&key);
-}
-const gpuCompiledShaderSet*  gpuCompileTransformShaderSet(gpuShaderSet* shaders, const TransformShaderKey& key) {
-    return shaders->getCompiled(&key);
-}
-
-void gpuCompileGenericShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const ShaderKey* key) {
-    if (!shaders) {
-        return;
-    }
-    auto compiled_set = gpuCompileGenericShaderSet(shaders, key);
-    for (int l = 0; l < compiled_set->shaders.size(); ++l) {
-        auto compiled_shader = compiled_set->shaders[l].get();
-        pdesc.shaders.push_back(compiled_shader);
-    }
-}
-void gpuCompilePassShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const PassShaderKey& key) {
-    if (!shaders) {
-        return;
-    }
-    auto compiled_set = gpuCompilePassShaderSet(shaders, key);
-    for (int l = 0; l < compiled_set->shaders.size(); ++l) {
-        auto compiled_shader = compiled_set->shaders[l].get();
-        pdesc.shaders.push_back(compiled_shader);
-    }
-}
-void gpuCompileTransformShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const TransformShaderKey& key) {
-    if (!shaders) {
-        return;
-    }
-    auto compiled_set = gpuCompileTransformShaderSet(shaders, key);
+void gpuCompileShaderSet(GPU_INTERMEDIATE_PASS_DESC& pdesc, gpuShaderSet* shaders, const gpuPermutations& perm) {
+    if(!shaders) return;
+    auto compiled_set = shaders->getCompiled(perm);
     for (int l = 0; l < compiled_set->shaders.size(); ++l) {
         auto compiled_shader = compiled_set->shaders[l].get();
         pdesc.shaders.push_back(compiled_shader);
@@ -97,39 +67,58 @@ bool gpuCompiledShader::compile(const char* prefix, int32_t prefix_len, const ch
 }
 
 static int total_shaders_compiled = 0;
-const gpuCompiledShaderSet* gpuShaderSet::getCompiled(const ShaderKey* key) {
-    // TODO: Mask out flags not supported by the set
-    const uint64_t hash = key ? key->hash() : 0;
-    auto it = compiled_sets.find(hash);
+const gpuCompiledShaderSet* gpuShaderSet::getCompiled(const gpuPermutations& perms) {
+    uint64_t key = 0;
+    for (auto& kv : permute_slots) {
+        const auto& name = kv.first;
+        auto it = perms.perms.find(name);
+        if (it == perms.perms.end()) {
+            continue;
+        }
+        const auto& slot = kv.second;
+        uint64_t value = it->second;
+        uint64_t mask = (1 << slot.bitlen) - 1;
+        key |= (value & mask) << slot.bit;
+    }
+
+    auto it = compiled_sets.find(key);
     if (it != compiled_sets.end()) {
         return it->second.get();
     }
     
     gpuCompiledShaderSet* new_set = new gpuCompiledShaderSet;
-    it = compiled_sets.insert(std::make_pair(hash, std::unique_ptr<gpuCompiledShaderSet>(new_set))).first;
+    it = compiled_sets.insert(std::make_pair(key, std::unique_ptr<gpuCompiledShaderSet>(new_set))).first;
     
     new_set->shaders.resize(segments.size());
     for (int i = 0; i < segments.size(); ++i) {
         const SEGMENT& seg = segments[i];
         auto& shader = new_set->shaders[i];
         shader.reset(new gpuCompiledShader(seg.type));
+        
         std::string prefix;
         if(seg.version) {
             prefix = MKSTR("#version " << seg.version << "\n");
         }
-
-        if(key) {
-            prefix += key->makePrefix();
+        for (auto& kv : permute_slots) {
+            const auto& name = kv.first;
+            const auto& slot = kv.second;
+            for (auto& en : slot.enumerators) {
+                // TODO: enumerators always present, or shaders break
+                // Have to come up with smth for automatic enum names.
+                // GPU_AlphaMode -> ALPHA_MODE
+                prefix += std::format("#define {} {}\n", en.first, en.second);
+            }
+            auto it = perms.perms.find(name);
+            if (it == perms.perms.end()) {
+                continue;
+            }
+            uint64_t value = it->second;
+            if (slot.bitlen == 1 && value == 0) {
+                continue;
+            }
+            prefix += std::format("#define {} {}\n", name, value);
         }
-        // FLAGS and FLAGS_EXT just in case I'd want to check them directly from glsl
-        prefix += std::format("#define FLAGS {}\n", uint32_t(hash));
-        prefix += std::format("#define FLAGS_EXT {}\n", uint32_t(hash << 32));
-        /*
-        if (generic_flags) {
-            prefix += gpuShaderFlagsToPPFlagsDirective(flags);
-        } else {
-            prefix += gpuShaderFlagsToPPDirectives(flags);
-        }*/
+
         LOG("Compiling " << gpuShaderTypeToString(seg.type) << " shader with prefix:\n" << (prefix.empty() ? "[none]" : prefix));
         timer timer_;
         timer_.start();
@@ -143,7 +132,7 @@ const gpuCompiledShaderSet* gpuShaderSet::getCompiled(const ShaderKey* key) {
     return it->second.get();
 }
 
-bool gpuShaderSet::_loadSplitSegments(const char* source, size_t len) {    
+bool gpuShaderSet::_loadSplitSegments(const char* name, const char* source, size_t len) {    
     struct TOKEN {
         const char* at;
         int len;
@@ -266,24 +255,6 @@ bool gpuShaderSet::_loadSplitSegments(const char* source, size_t len) {
                 nextLine(line_start, i);
                 part_begin = i;
                 part.first_line = nline;
-            } else if (tok == "version") {
-                appendPart(part_end);
-                if (part.version != 0) {
-                    LOG_ERR("Duplicate #version directive");
-                    nextLine(line_start, i);
-                    continue;
-                }
-                eatWhitespace(i);
-                int ver = 0;
-                if (!eatVersionInt(i, ver)) {
-                    LOG_ERR("Invalid token after #version");
-                    nextLine(line_start, i);
-                    continue;
-                }
-                part.version = ver;
-                nextLine(line_start, i);
-                part_begin = i;
-                part.raw += "\n"; // Keep line indices consistent
             } else {
                 nextLine(line_start, i);
             }
@@ -294,27 +265,58 @@ bool gpuShaderSet::_loadSplitSegments(const char* source, size_t len) {
     }
     commitPart(len);
 
-    GLX_PP_CONTEXT pp_ctx = { 0 };
-    std::vector<const char*> paths;
-    paths.push_back("./core/shaders");
-    paths.push_back("./shaders");
-    pp_ctx.include_paths = paths.data();
-    pp_ctx.n_include_paths = paths.size();
+    // ================================
+    permute_slots.clear();
+    permute_bitlen = 0;
+
+    ppp::default_includer incl;
+    incl.include_dirs = {
+        "./core/shaders",
+        "./shaders"
+    };
+    ppp::pp_config conf{};
+    conf.includer = &incl;
+    conf.log_cb = [](ppp::log_t t, const std::string& msg) {
+        switch (t) {
+        case ppp::log_t::msg: LOG(msg); return;
+        case ppp::log_t::warn: LOG_WARN(msg); return;
+        case ppp::log_t::err: LOG_ERR(msg); return;
+        }
+    };
 
     for (int i = 0; i < segments.size(); ++i) {
         SEGMENT& seg = segments[i];
-        std::string preprocessed;
-        bool result = glxPreprocessShaderIncludes(
-            &pp_ctx,
-            seg.raw.data(), seg.raw.size(),
-            preprocessed, seg.first_line
-        );
 
-        if (!result) {
-            LOG_ERR("Failed to preprocess shader include directives");
+        ppp::pp_result result;
+        if (!ppp::preprocess(conf, name, seg.raw.data(), seg.raw.size(), result)) {
+            LOG_ERR("Failed to preprocess shader segment");
             return false;
         }
-        seg.raw = std::move(preprocessed);
+        seg.raw = std::move(result.text);
+        seg.version = result.version;
+
+        if (permute_bitlen + result.permute_bitlen > 64) {
+            LOG_ERR("gpuShaderSet permutation bit length exceeds 64");
+            return false;
+        }
+        for (auto& kv : result.permute_slots) {
+            const auto& name = kv.first;
+            const auto& perm = kv.second;
+
+            auto it = permute_slots.find(name);
+            if (it != permute_slots.end()) {
+                auto& eperm = it->second;
+                if (eperm.bitlen != perm.bitlen) {
+                    LOG_ERR("gpuShaderSet permutation slot '" << name << "' bitlen mismatch between segments");
+                    // TODO: use largest?
+                }
+                continue;
+            }
+            auto gperm = perm;
+            gperm.bit = permute_bitlen;
+            permute_bitlen += gperm.bitlen;
+            permute_slots[name] = gperm;
+        }
     }
 
     return true;
@@ -327,7 +329,7 @@ bool gpuShaderSet::load(byte_reader& reader) {
     }
 
     dbg_name = reader.filename_hint();
-    return _loadSplitSegments((const char*)view.data, view.size);
+    return _loadSplitSegments(reader.filename_hint().c_str(), (const char*)view.data, view.size);
 }
 
 

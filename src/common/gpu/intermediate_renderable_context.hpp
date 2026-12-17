@@ -17,7 +17,6 @@ struct GPU_INTERMEDIATE_PASS_DESC {
     gpuShaderSet* to_world_vertex_shaders = nullptr;
     gpuShaderSet* material_vertex_shaders = nullptr;
     gpuShaderSet* material_fragment_shaders = nullptr;
-    const ShaderKey* material_shader_key = nullptr;
 
     draw_flags_t draw_flags = 0;
     GPU_BLEND_MODE blend_mode;

@@ -6,27 +6,10 @@
 #include "gpu/texture/texture2d.hpp"
 
 
-struct VFXMaterial_ShaderKey : public ShaderKey {
-    bool depth_test = true;
-    bool soft_clipping = false;
-
-    uint64_t hash() const override {
-        uint64_t k = 0;
-        k |= uint64_t(depth_test) << 0;
-        k |= uint64_t(soft_clipping && depth_test) << 1;
-        return k;
-    }
-    std::string makePrefix() const override {
-        std::string out;
-        if(depth_test) out += "#define ENABLE_DEPTH_TEST\n";
-        if(soft_clipping && depth_test) out += "#define ENABLE_SOFT_CLIPPING\n";
-        return out;
-    }
-};
-
 [[cppi_class]];
 class VFXMaterial : public gpuMaterial {
-    VFXMaterial_ShaderKey key;
+    bool depth_test = true;
+    bool soft_clipping = false;
 
     gpuUniformBufferDesc ubdesc;
     std::unique_ptr<gpuUniformBuffer> ubuf;
@@ -70,10 +53,16 @@ public:
     void setDepthTest_(bool v) {
         // TODO: remove depth test param from base gpuMaterial?
         setDepthTest(v);
-        key.depth_test = v;
+        depth_test = v;
         touchVersion();
     }
-
+    
+    void collectPermutations(gpuPermutations& p) const override {
+        p.set({
+            { "ENABLE_DEPTH_TEST", depth_test },
+            { "ENABLE_SOFT_CLIPPING", soft_clipping && depth_test }
+        });
+    }
     bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const override;
     void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) override;
     void onTick(float dt) override;

@@ -12,7 +12,8 @@ public:
     TYPE_ENABLE();
 
     SkyMaterial();
-
+    
+    void collectPermutations(gpuPermutations& p) const override;
     bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const override;
     void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) override;
 

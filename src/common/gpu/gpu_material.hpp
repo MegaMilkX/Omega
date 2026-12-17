@@ -97,7 +97,6 @@ protected:
 
     void registerVertexSet(const ResourceRef<gpuShaderSet>& shaders);
     void registerFragmentSet(const ResourceRef<gpuShaderSet>& shaders);
-    void registerShaderKey(const ShaderKey* key) { p_shader_key = key; }
 
     void touchVersion() { ++version; }
 public:
@@ -131,7 +130,6 @@ private:
     std::unique_ptr<nlohmann::json> extra_data;
 
     // New new stuff
-    const ShaderKey* p_shader_key = nullptr;
     std::optional<GPU_Role> role_override = std::nullopt;
     bool transparent = false;
     bool depth_test = true;
@@ -151,13 +149,12 @@ public:
     gpuMaterial();
     ~gpuMaterial() {}
 
+    virtual void collectPermutations(gpuPermutations& p) const {}
     virtual bool resolvePass(GPU_RenderDomain domain, PassResolution& out) const { return false; }
     virtual void applySamplers(gpuShaderProgram* prog, ShaderSamplerSet& out) {}
     virtual void onTick(float dt) {}
 
     int getVersion() const { return version; }
-
-    const ShaderKey* getShaderKey() const { return p_shader_key; }
 
     GPU_ShadingStyle getShadingStyle() const { return shading_style; }
     GPU_MaterialPassReq getPassRequirement() const { return pass_requirement; }
